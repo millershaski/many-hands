@@ -137,7 +137,8 @@
   --shadow-fab: 0 10px 30px rgba(0, 0, 0, 0.2);
 }
 
-/* Dark mode (the team's toggle). index.html and src/lib/theme.jsx set data-theme on <html>.
+/* Dark mode: only when the user turns on "Use Dark Mode (experimental)" on the Me page.
+   index.html and src/lib/theme.jsx set data-theme on <html>.
    Only color tokens change here; the palette follows the team's dark colors. */
 :root[data-theme='dark'] {
   color-scheme: dark;

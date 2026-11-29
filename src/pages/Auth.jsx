@@ -1,17 +1,22 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { COMMUNITY_NAME } from '../firebase.config.js';
 import { useAuth } from '../lib/auth.jsx';
 import { useAction } from '../lib/errors.js';
 import { saveNewMember } from '../lib/api.js';
-import { ErrorNote, FormHead, Logo, PasswordInput, PhoneInput } from '../components/ui.jsx';
+import { EMAIL_MISMATCH, PASSWORD_MISMATCH, canSignUp, mismatches, passwordLengthError } from '../lib/signup.js';
+import { ErrorNote, FieldError, FormHead, Logo, PasswordInput } from '../components/ui.jsx';
 
 export default function AuthPage() {
   const { logIn, signUp, resetPassword } = useAuth();
   const [tab, setTab] = useState('login');
-  const [form, setForm] = useState({ name: '', email: '', phone: '', password: '' });
+  const [form, setForm] = useState({ name: '', email: '', confirmEmail: '', password: '', confirmPassword: '' });
   const [notice, setNotice] = useState('');
+  // Which confirm boxes have been checked against the box above them (see mismatches()).
+  const [checked, setChecked] = useState({});
   const { busy, error, setError, run } = useAction();
   const isLogin = tab === 'login';
+  const bad = isLogin ? {} : mismatches(form, checked);
+  const emailErrorId = useId();
 
   const field = (key) => ({
     value: form[key],
@@ -23,6 +28,7 @@ export default function AuthPage() {
     setTab(next);
     setError('');
     setNotice('');
+    setChecked({});
   };
 
   const submit = (e) => {
@@ -33,11 +39,13 @@ export default function AuthPage() {
       run(() => logIn(email, form.password));
       return;
     }
-    if (form.password.length < 8) {
-      setError('That password is too short. Use at least 8 characters.');
+    if (!canSignUp(form)) {
+      // Mismatches show on the boxes themselves, so the note only covers the password length.
+      setChecked({ email: true, password: true });
+      setError(passwordLengthError(form.password));
       return;
     }
-    run(() => signUp({ name: form.name.trim(), phone: form.phone.trim(), email, password: form.password }));
+    run(() => signUp({ name: form.name.trim(), email, password: form.password }));
   };
 
   const forgot = () => {
@@ -71,16 +79,33 @@ export default function AuthPage() {
             </label>
           )}
           <label className="lbl">Email
-            <input className="field" type="email" autoComplete="email" maxLength={254} {...field('email')} />
+            <input className="field" type="email" autoComplete="email" maxLength={254} aria-invalid={bad.email || undefined} {...field('email')} />
           </label>
           {!isLogin && (
-            <PhoneInput value={form.phone} onChange={(phone) => setForm({ ...form, phone })} />
+            <label className="lbl">Confirm email
+              <input
+                className="field"
+                type="email"
+                autoComplete="email"
+                maxLength={254}
+                aria-invalid={bad.email || undefined}
+                aria-describedby={bad.email ? emailErrorId : undefined}
+                onBlur={() => setChecked({ ...checked, email: true })}
+                {...field('confirmEmail')}
+              />
+              <FieldError id={emailErrorId}>{bad.email && EMAIL_MISMATCH}</FieldError>
+            </label>
           )}
-          <PasswordInput
-            autoComplete={isLogin ? 'current-password' : 'new-password'}
-            hint={isLogin ? null : 'At least 8 characters.'}
-            {...field('password')}
-          />
+          <PasswordInput autoComplete={isLogin ? 'current-password' : 'new-password'} aria-invalid={bad.password || undefined} {...field('password')} />
+          {!isLogin && (
+            <PasswordInput
+              label="Confirm password"
+              autoComplete="new-password"
+              error={bad.password && PASSWORD_MISMATCH}
+              onBlur={() => setChecked({ ...checked, password: true })}
+              {...field('confirmPassword')}
+            />
+          )}
           <ErrorNote>{error}</ErrorNote>
           {error.startsWith('That email already') && (
             <button type="button" className="textlink center" onClick={() => switchTab('login')}>Log in instead</button>
@@ -92,7 +117,7 @@ export default function AuthPage() {
           {isLogin ? (
             <button type="button" className="textlink center" onClick={forgot}>Forgot your password?</button>
           ) : (
-            <p className="hint center-text">Other members will see your name, email and phone. Only you can change them.</p>
+            <p className="hint center-text">Others will be able to see your name and email.</p>
           )}
         </form>
       </div>
@@ -104,23 +129,21 @@ export default function AuthPage() {
 export function FinishProfile() {
   const { user, logOut } = useAuth();
   const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
   const { busy, error, run } = useAction();
 
   const submit = (e) => {
     e.preventDefault();
-    run(() => saveNewMember(user.uid, { name: name.trim(), phone: phone.trim(), email: user.email }));
+    run(() => saveNewMember(user.uid, { name: name.trim(), email: user.email }));
   };
 
   return (
     <div className="auth-page">
       <div className="auth-card">
-        <FormHead title="Almost there." subtitle="Add your name and phone to finish setting up your profile." />
+        <FormHead title="Almost there." subtitle="Add your name to finish setting up your profile." />
         <form className="form" aria-label="Finish your profile" onSubmit={submit}>
           <label className="lbl">Your name
             <input className="field" type="text" autoComplete="name" maxLength={80} required value={name} onChange={(e) => setName(e.target.value)} />
           </label>
-          <PhoneInput value={phone} onChange={setPhone} />
           <ErrorNote>{error}</ErrorNote>
           <button type="submit" className="pill pill-lg" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
           <button type="button" className="textlink center muted-link" onClick={logOut}>Log out</button>

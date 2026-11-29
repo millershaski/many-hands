@@ -344,6 +344,8 @@ a.card:focus-visible::before { opacity: 1; }
 }
 .field:hover { border-color: var(--separator-strong); }
 .field:focus { outline: none; border-color: var(--link); background: var(--surface-raised); box-shadow: 0 0 0 3px var(--accent-ring); }
+.field[aria-invalid='true'], .field[aria-invalid='true']:hover, .field[aria-invalid='true']:focus { border-color: var(--danger); }
+.field-error { font-size: 14px; font-weight: 500; line-height: 1.4; color: var(--danger); }
 textarea.field { padding: var(--space-3) var(--space-4); line-height: 1.4; resize: vertical; }
 .pw-wrap { position: relative; }
 .pw-wrap .field { padding-right: 76px; }
@@ -430,7 +432,7 @@ textarea.field { padding: var(--space-3) var(--space-4); line-height: 1.4; resiz
 .comment-form .field { flex: 1; min-width: 0; background: var(--surface-raised); }
 .comment-form .pill { min-height: 54px; }
 
-/* ---- Theme toggle (dark mode switch on Me and in the desktop sidebar) ---- */
+/* ---- Theme toggle (the dark mode switch on Me) ---- */
 .theme-toggle { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); width: 100%; min-height: 60px; padding: var(--space-3) var(--space-5); border: 0; border-radius: var(--radius-card-sm); background: var(--card-tint); color: var(--ink); font-size: 17px; font-weight: 500; text-align: left; }
 .theme-toggle:hover { background: var(--hover-tint); }
 .switch { position: relative; flex-shrink: 0; width: 51px; height: 31px; border-radius: var(--radius-md); background: var(--todo-bg); }
@@ -469,7 +471,6 @@ textarea.field { padding: var(--space-3) var(--space-4); line-height: 1.4; resiz
 .switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2); transition: transform 0.2s var(--ease); }
 [aria-checked='true'] .switch { background: var(--accent); }
 [aria-checked='true'] .switch::after { transform: translateX(20px); }
-.sidebar-theme { display: none; }
 
 /* ---- Admin ---- */
 .admin-list { display: flex; flex-direction: column; gap: var(--space-3); }
@@ -583,8 +584,6 @@ textarea.field { padding: var(--space-3) var(--space-4); line-height: 1.4; resiz
   .nav-link.active { background: var(--accent-soft); color: var(--link); }
   .sidebar-me { display: flex; align-items: center; gap: var(--space-3); min-height: 48px; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); color: var(--ink); font-size: 14px; font-weight: 500; text-decoration: none; }
   .sidebar-me:hover { background: var(--bg-alt); color: var(--ink); }
-  .sidebar-theme { display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap); padding: 0 var(--space-3); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--ink); font-size: 15px; font-weight: 500; text-align: left; }
-  .sidebar-theme:hover { background: var(--bg-alt); }
   .content { margin-left: var(--sidebar-w); padding-bottom: 0; }
   .topbar { display: none; }
   .offline-pill { top: var(--space-3); width: fit-content; margin: var(--space-3) auto 0; }

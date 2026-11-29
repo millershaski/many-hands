@@ -41,8 +41,6 @@ export const Icons = {
   chevron: (p) => (<svg width="16" height="16" strokeWidth="2.2" {...svgProps} {...p}><path d="M9 6l6 6-6 6" /></svg>),
   lock: (p) => (<svg width="14" height="14" strokeWidth="2" {...svgProps} {...p}><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>),
   admin: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z" /><path d="M9 12l2 2 4-4" /></svg>),
-  moon: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg>),
-  sun: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>),
   offline: (p) => (<svg width="16" height="16" strokeWidth="2" {...svgProps} {...p}><path d="M3 3l18 18" /><path d="M8.5 16.5a5 5 0 0 1 7 0" /><path d="M5 12.5a10 10 0 0 1 5-2.7" /><path d="M19 12.5a10 10 0 0 0-3-2" /><circle cx="12" cy="20" r="0.5" /></svg>),
 };
 
@@ -144,15 +142,25 @@ export function ErrorNote({ children }) {
   return <div role="alert" className="error-note">{children}</div>;
 }
 
+// A problem with one field, shown right under it. Give the field aria-invalid and point
+// its aria-describedby at this id so screen readers tie the two together.
+export function FieldError({ id, children }) {
+  if (!children) return null;
+  return <span id={id} role="alert" className="field-error">{children}</span>;
+}
+
 export function Loading() {
   return <div className="loading" role="status">Loading…</div>;
 }
 
 // Password field with a Show/Hide button, so people can check what they typed before submitting.
-export function PasswordInput({ label = 'Password', hint, autoComplete, ...inputProps }) {
+// error marks the field as wrong and shows the message under it.
+export function PasswordInput({ label = 'Password', hint, error, autoComplete, ...inputProps }) {
   const id = useId();
   const hintId = useId();
+  const errorId = useId();
   const [shown, setShown] = useState(false);
+  const describedBy = [hint && hintId, error && errorId].filter(Boolean).join(' ');
   return (
     <div className="lbl">
       <label htmlFor={id}>{label}</label>
@@ -165,7 +173,8 @@ export function PasswordInput({ label = 'Password', hint, autoComplete, ...input
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
-          aria-describedby={hint ? hintId : undefined}
+          aria-describedby={describedBy || undefined}
+          aria-invalid={error ? true : undefined}
           {...inputProps}
         />
         <button
@@ -180,11 +189,12 @@ export function PasswordInput({ label = 'Password', hint, autoComplete, ...input
         </button>
       </div>
       {hint && <span id={hintId} className="hint">{hint}</span>}
+      <FieldError id={errorId}>{error}</FieldError>
     </div>
   );
 }
 
-// Phone field that formats as you type and stops at 10 digits.
+// Optional phone field that formats as you type and stops at 10 digits.
 export function PhoneInput({ value, onChange, label = 'Phone' }) {
   return (
     <label className="lbl">{label}
@@ -193,7 +203,6 @@ export function PhoneInput({ value, onChange, label = 'Phone' }) {
         type="tel"
         inputMode="tel"
         autoComplete="tel"
-        required
         maxLength={14}
         placeholder={PHONE_PLACEHOLDER}
         pattern={PHONE_PATTERN}
@@ -201,7 +210,7 @@ export function PhoneInput({ value, onChange, label = 'Phone' }) {
         value={value}
         onChange={(e) => onChange(formatPhone(e.target.value))}
       />
-      <span className="hint">10-digit US number.</span>
+      <span className="hint">Optional. 10-digit US number.</span>
     </label>
   );
 }
@@ -308,7 +317,7 @@ export function FormHead({ title, subtitle }) {
 export function ThemeSwitch({ dark, onToggle }) {
   return (
     <button type="button" role="switch" aria-checked={dark} className="theme-toggle" onClick={onToggle}>
-      <span>Dark mode</span>
+      <span>Use Dark Mode (experimental)</span>
       <span className="switch" aria-hidden="true" />
     </button>
   );
