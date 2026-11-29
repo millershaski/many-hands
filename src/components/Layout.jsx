@@ -2,24 +2,21 @@ import { useEffect } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/auth.jsx';
 import { useData, useOnline } from '../lib/data.jsx';
+import { navLinks } from '../lib/nav.js';
 import AssistantMount from '../assistant/index.jsx';
 import { Avatar, Icons, Loading, Logo } from './ui.jsx';
 
-const LINKS = [
-  { to: '/', label: 'Home', icon: Icons.home, end: true },
-  { to: '/issues', label: 'Issues', icon: Icons.issues },
-  { to: '/calendar', label: 'Calendar', icon: Icons.calendar },
-  { to: '/members', label: 'Members', icon: Icons.members },
-  { to: '/messages', label: 'Messages', icon: Icons.messages },
-  { to: '/chat', label: 'Chat', icon: Icons.chat },
-  { to: '/me', label: 'Me', icon: Icons.me },
-];
-const ADMIN_LINK = { to: '/admin', label: 'Admin', icon: Icons.admin };
+const ICONS = {
+  '/': Icons.home,
+  '/issues': Icons.issues,
+  '/calendar': Icons.calendar,
+  '/admin': Icons.admin,
+};
 
 // One <nav>: a bottom bar under 900px, a left sidebar from 900px up.
 export default function Layout() {
   const { member, isAdmin } = useAuth();
-  const links = isAdmin ? [...LINKS, ADMIN_LINK] : LINKS;
+  const links = navLinks(isAdmin);
   const { loading } = useData();
   const online = useOnline();
   const { pathname } = useLocation();
@@ -39,12 +36,15 @@ export default function Layout() {
           Many Hands
         </NavLink>
         <nav aria-label="Main" className="nav-links" style={{ gridTemplateColumns: `repeat(${links.length}, minmax(0, 1fr))` }}>
-          {links.map(({ to, label, icon: Icon, end }) => (
-            <NavLink key={to} to={to} end={end} className="nav-link">
-              <Icon />
-              {label}
-            </NavLink>
-          ))}
+          {links.map(({ to, label, end }) => {
+            const Icon = ICONS[to];
+            return (
+              <NavLink key={to} to={to} end={end} className="nav-link">
+                <Icon />
+                {label}
+              </NavLink>
+            );
+          })}
         </nav>
         {member && (
           <NavLink to="/me" className="sidebar-me">
