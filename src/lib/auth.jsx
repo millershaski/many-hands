@@ -85,11 +85,11 @@ export function AuthProvider({ children }) {
       async logIn(email, password) {
         await signInWithEmailAndPassword(auth, email, password);
       },
-      async signUp({ name, phone, email, password }) {
+      async signUp({ name, email, password }) {
         signingUp.current = true;
         try {
           const cred = await createUserWithEmailAndPassword(auth, email, password);
-          await saveNewMember(cred.user.uid, { name, phone, email: cred.user.email });
+          await saveNewMember(cred.user.uid, { name, email: cred.user.email });
         } finally {
           signingUp.current = false;
         }

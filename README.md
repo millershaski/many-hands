@@ -153,7 +153,7 @@ npm run preview
 
 | Collection | Fields |
 | --- | --- |
-| `members/{uid}` | `name`, `email`, `phone`, `createdAt` |
+| `members/{uid}` | `name`, `email`, `phone` (optional: `''` if not given), `createdAt` |
 | `issues/{id}` | `title`, `description`, `status` (`open`, `in_progress`, `resolved`), `dueDate` (optional: a `YYYY-MM-DD` day or `null`), `ownerId`, `createdAt` |
 | `tasks/{id}` | `issueId`, `title`, `description`, `status` (`todo`, `doing`, `done`), `assigneeId` (a uid or `null`), `dueDate` (optional: a `YYYY-MM-DD` day or `null`), `createdBy`, `createdAt` |
 | `comments/{id}` | `taskId`, `authorId`, `text`, `createdAt` |

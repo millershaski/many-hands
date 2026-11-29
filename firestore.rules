@@ -80,12 +80,13 @@ service cloud.firestore {
     }
 
     // ---- members/{uid} ----
+    // Phone is optional: '' means the member hasn't given one.
     function validMember() {
       return hasExactly(['name', 'email', 'phone', 'createdAt'])
         && isText(incoming().name, 1, 80)
         && isText(incoming().email, 3, 254)
         && incoming().phone is string
-        && incoming().phone.matches('^[(][0-9]{3}[)] [0-9]{3}-[0-9]{4}$');
+        && (incoming().phone == '' || incoming().phone.matches('^[(][0-9]{3}[)] [0-9]{3}-[0-9]{4}$'));
     }
 
     match /members/{memberId} {

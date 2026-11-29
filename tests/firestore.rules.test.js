@@ -135,6 +135,22 @@ test('member phone must be a 10-digit number in (555) 123-4567 format', async ()
   await assertFails(setDoc(doc(db, 'members/carol'), member('carol', { phone: '(555) 123-45678' })));
   await assertSucceeds(setDoc(doc(db, 'members/carol'), member('carol', { phone: '(555) 123-4567' })));
 });
+test('phone is optional: a member can sign up without one, saved as an empty string', async () => {
+  await assertSucceeds(setDoc(doc(asUser('carol'), 'members/carol'), member('carol', { phone: '' })));
+});
+test('phone cannot be left out entirely, or be blank spaces or null', async () => {
+  const db = asUser('carol');
+  const { phone, ...noPhone } = member('carol');
+  await assertFails(setDoc(doc(db, 'members/carol'), noPhone));
+  await assertFails(setDoc(doc(db, 'members/carol'), member('carol', { phone: ' ' })));
+  await assertFails(setDoc(doc(db, 'members/carol'), member('carol', { phone: null })));
+});
+test('a member can remove their phone and add one again later', async () => {
+  const db = asUser('alice');
+  await assertSucceeds(updateDoc(doc(db, 'members/alice'), { phone: '' }));
+  await assertSucceeds(updateDoc(doc(db, 'members/alice'), { phone: '(555) 123-4567' }));
+  await assertFails(updateDoc(doc(db, 'members/alice'), { phone: '555' }));
+});
 
 // ---- issues ----
 test('anyone signed in can create an issue they own', async () => {
@@ -488,6 +504,18 @@ test('non-admin cannot let someone back in', async () => {
 });
 test('admin cannot create a profile for someone who was never banned', async () => {
   await assertFails(setDoc(doc(asUser('root'), 'members/carol'), { name: 'carol', email: 'carol@example.com', phone: '(555) 555-0100', createdAt: when }));
+});
+test('a member without a phone can be kicked and let back in', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await updateDoc(doc(ctx.firestore(), 'members/alice'), { phone: '' });
+  });
+  const db = asUser('root');
+  await assertSucceeds(setDoc(doc(db, 'bans/alice'), ban('root', { phone: '' })));
+  await assertSucceeds(deleteDoc(doc(db, 'members/alice')));
+  const batch = writeBatch(db);
+  batch.delete(doc(db, 'bans/alice'));
+  batch.set(doc(db, 'members/alice'), { ...restored, phone: '' });
+  await assertSucceeds(batch.commit());
 });
 
 // ---- issue comments ----

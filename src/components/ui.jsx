@@ -184,7 +184,7 @@ export function PasswordInput({ label = 'Password', hint, autoComplete, ...input
   );
 }
 
-// Phone field that formats as you type and stops at 10 digits.
+// Optional phone field that formats as you type and stops at 10 digits.
 export function PhoneInput({ value, onChange, label = 'Phone' }) {
   return (
     <label className="lbl">{label}
@@ -193,7 +193,6 @@ export function PhoneInput({ value, onChange, label = 'Phone' }) {
         type="tel"
         inputMode="tel"
         autoComplete="tel"
-        required
         maxLength={14}
         placeholder={PHONE_PLACEHOLDER}
         pattern={PHONE_PATTERN}
@@ -201,7 +200,7 @@ export function PhoneInput({ value, onChange, label = 'Phone' }) {
         value={value}
         onChange={(e) => onChange(formatPhone(e.target.value))}
       />
-      <span className="hint">10-digit US number.</span>
+      <span className="hint">Optional. 10-digit US number.</span>
     </label>
   );
 }

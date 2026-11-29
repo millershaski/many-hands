@@ -9,6 +9,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { db } from '../firebase.js';
+import { memberProfile, profileFromBan } from './members.js';
 
 // Firestore queues writes while offline and their promises never settle, which would
 // leave buttons spinning. Fail straight away instead, so two people can't both "take" a task.
@@ -18,8 +19,8 @@ function requireOnline() {
   }
 }
 
-export async function saveNewMember(uid, { name, email, phone }) {
-  await setDoc(doc(db, 'members', uid), { name, email, phone, createdAt: serverTimestamp() });
+export async function saveNewMember(uid, details) {
+  await setDoc(doc(db, 'members', uid), { ...memberProfile(details), createdAt: serverTimestamp() });
 }
 
 export async function updateMember(uid, patch) {
@@ -144,15 +145,8 @@ export async function unbanMember(ban) {
   requireOnline();
   const batch = writeBatch(db);
   batch.delete(doc(db, 'bans', ban.id));
-  // Bans made before profiles were saved have no phone. Those people fill in their profile on next login.
-  if (ban.phone) {
-    batch.set(doc(db, 'members', ban.id), {
-      name: ban.name,
-      email: ban.email,
-      phone: ban.phone,
-      createdAt: ban.memberCreatedAt,
-    });
-  }
+  const profile = profileFromBan(ban);
+  if (profile) batch.set(doc(db, 'members', ban.id), profile);
   await batch.commit();
 }
 
