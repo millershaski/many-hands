@@ -1,18 +1,22 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { COMMUNITY_NAME } from '../firebase.config.js';
 import { useAuth } from '../lib/auth.jsx';
 import { useAction } from '../lib/errors.js';
 import { saveNewMember } from '../lib/api.js';
-import { signUpError } from '../lib/signup.js';
-import { ErrorNote, FormHead, Logo, PasswordInput } from '../components/ui.jsx';
+import { EMAIL_MISMATCH, PASSWORD_MISMATCH, canSignUp, mismatches, passwordLengthError } from '../lib/signup.js';
+import { ErrorNote, FieldError, FormHead, Logo, PasswordInput } from '../components/ui.jsx';
 
 export default function AuthPage() {
   const { logIn, signUp, resetPassword } = useAuth();
   const [tab, setTab] = useState('login');
   const [form, setForm] = useState({ name: '', email: '', confirmEmail: '', password: '', confirmPassword: '' });
   const [notice, setNotice] = useState('');
+  // Which confirm boxes have been checked against the box above them (see mismatches()).
+  const [checked, setChecked] = useState({});
   const { busy, error, setError, run } = useAction();
   const isLogin = tab === 'login';
+  const bad = isLogin ? {} : mismatches(form, checked);
+  const emailErrorId = useId();
 
   const field = (key) => ({
     value: form[key],
@@ -24,6 +28,7 @@ export default function AuthPage() {
     setTab(next);
     setError('');
     setNotice('');
+    setChecked({});
   };
 
   const submit = (e) => {
@@ -34,9 +39,10 @@ export default function AuthPage() {
       run(() => logIn(email, form.password));
       return;
     }
-    const formError = signUpError(form);
-    if (formError) {
-      setError(formError);
+    if (!canSignUp(form)) {
+      // Mismatches show on the boxes themselves, so the note only covers the password length.
+      setChecked({ email: true, password: true });
+      setError(passwordLengthError(form.password));
       return;
     }
     run(() => signUp({ name: form.name.trim(), email, password: form.password }));
@@ -73,16 +79,32 @@ export default function AuthPage() {
             </label>
           )}
           <label className="lbl">Email
-            <input className="field" type="email" autoComplete="email" maxLength={254} {...field('email')} />
+            <input className="field" type="email" autoComplete="email" maxLength={254} aria-invalid={bad.email || undefined} {...field('email')} />
           </label>
           {!isLogin && (
             <label className="lbl">Confirm email
-              <input className="field" type="email" autoComplete="email" maxLength={254} {...field('confirmEmail')} />
+              <input
+                className="field"
+                type="email"
+                autoComplete="email"
+                maxLength={254}
+                aria-invalid={bad.email || undefined}
+                aria-describedby={bad.email ? emailErrorId : undefined}
+                onBlur={() => setChecked({ ...checked, email: true })}
+                {...field('confirmEmail')}
+              />
+              <FieldError id={emailErrorId}>{bad.email && EMAIL_MISMATCH}</FieldError>
             </label>
           )}
-          <PasswordInput autoComplete={isLogin ? 'current-password' : 'new-password'} {...field('password')} />
+          <PasswordInput autoComplete={isLogin ? 'current-password' : 'new-password'} aria-invalid={bad.password || undefined} {...field('password')} />
           {!isLogin && (
-            <PasswordInput label="Confirm password" autoComplete="new-password" {...field('confirmPassword')} />
+            <PasswordInput
+              label="Confirm password"
+              autoComplete="new-password"
+              error={bad.password && PASSWORD_MISMATCH}
+              onBlur={() => setChecked({ ...checked, password: true })}
+              {...field('confirmPassword')}
+            />
           )}
           <ErrorNote>{error}</ErrorNote>
           {error.startsWith('That email already') && (

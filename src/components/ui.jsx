@@ -142,15 +142,25 @@ export function ErrorNote({ children }) {
   return <div role="alert" className="error-note">{children}</div>;
 }
 
+// A problem with one field, shown right under it. Give the field aria-invalid and point
+// its aria-describedby at this id so screen readers tie the two together.
+export function FieldError({ id, children }) {
+  if (!children) return null;
+  return <span id={id} role="alert" className="field-error">{children}</span>;
+}
+
 export function Loading() {
   return <div className="loading" role="status">Loading…</div>;
 }
 
 // Password field with a Show/Hide button, so people can check what they typed before submitting.
-export function PasswordInput({ label = 'Password', hint, autoComplete, ...inputProps }) {
+// error marks the field as wrong and shows the message under it.
+export function PasswordInput({ label = 'Password', hint, error, autoComplete, ...inputProps }) {
   const id = useId();
   const hintId = useId();
+  const errorId = useId();
   const [shown, setShown] = useState(false);
+  const describedBy = [hint && hintId, error && errorId].filter(Boolean).join(' ');
   return (
     <div className="lbl">
       <label htmlFor={id}>{label}</label>
@@ -163,7 +173,8 @@ export function PasswordInput({ label = 'Password', hint, autoComplete, ...input
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
-          aria-describedby={hint ? hintId : undefined}
+          aria-describedby={describedBy || undefined}
+          aria-invalid={error ? true : undefined}
           {...inputProps}
         />
         <button
@@ -178,6 +189,7 @@ export function PasswordInput({ label = 'Password', hint, autoComplete, ...input
         </button>
       </div>
       {hint && <span id={hintId} className="hint">{hint}</span>}
+      <FieldError id={errorId}>{error}</FieldError>
     </div>
   );
 }

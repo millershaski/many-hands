@@ -344,6 +344,8 @@ a.card:focus-visible::before { opacity: 1; }
 }
 .field:hover { border-color: var(--separator-strong); }
 .field:focus { outline: none; border-color: var(--link); background: var(--surface-raised); box-shadow: 0 0 0 3px var(--accent-ring); }
+.field[aria-invalid='true'], .field[aria-invalid='true']:hover, .field[aria-invalid='true']:focus { border-color: var(--danger); }
+.field-error { font-size: 14px; font-weight: 500; line-height: 1.4; color: var(--danger); }
 textarea.field { padding: var(--space-3) var(--space-4); line-height: 1.4; resize: vertical; }
 .pw-wrap { position: relative; }
 .pw-wrap .field { padding-right: 76px; }
