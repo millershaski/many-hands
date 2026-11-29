@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/auth.jsx';
 import { useData, useOnline } from '../lib/data.jsx';
-import { useTheme } from '../lib/theme.jsx';
 import AssistantMount from '../assistant/index.jsx';
 import { Avatar, Icons, Loading, Logo } from './ui.jsx';
 
@@ -20,7 +19,6 @@ const ADMIN_LINK = { to: '/admin', label: 'Admin', icon: Icons.admin };
 // One <nav>: a bottom bar under 900px, a left sidebar from 900px up.
 export default function Layout() {
   const { member, isAdmin } = useAuth();
-  const { dark, toggle } = useTheme();
   const links = isAdmin ? [...LINKS, ADMIN_LINK] : LINKS;
   const { loading } = useData();
   const online = useOnline();
@@ -48,10 +46,6 @@ export default function Layout() {
             </NavLink>
           ))}
         </nav>
-        <button type="button" className="sidebar-theme" role="switch" aria-checked={dark} onClick={toggle}>
-          {dark ? <Icons.sun /> : <Icons.moon />}
-          {dark ? 'Light mode' : 'Dark mode'}
-        </button>
         {member && (
           <NavLink to="/me" className="sidebar-me">
             <Avatar id={member.id} name={member.name} size={32} />
