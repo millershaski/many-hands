@@ -50,7 +50,7 @@ export default function Me() {
           {myTasks.length ? (
             <div className="grid grid-issues">{myTasks.map((t) => <MyTaskCard key={t.id} task={t} />)}</div>
           ) : (
-            <p className="empty">Nothing on your plate. <Link to="/">See open tasks</Link>.</p>
+            <p className="empty">Nothing on your plate. <Link to="/issues">Browse issues</Link> to find a task.</p>
           )}
           <button type="button" className="textlink center muted-link" onClick={logOut}>Log out</button>
         </div>
