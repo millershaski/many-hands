@@ -15,10 +15,10 @@ import {
 } from '../lib/hierarchy.js';
 import { projectPath } from '../lib/paths.js';
 import { isPinned, togglePin } from '../lib/side-pane.js';
+import { TASK_FILTERS, emptyTaskText, filterTaskRows } from '../lib/task-list.js';
 import { deleteProject, saveSidePane, updateProject } from '../lib/api.js';
-import { TopBar } from '../components/Layout.jsx';
 import { ProjectCard, TaskRow } from '../components/cards.jsx';
-import { Avatar, ConfirmRow, ErrorNote, HealthBadge, Icons, StatusBadge } from '../components/ui.jsx';
+import { ActionsMenu, Avatar, ConfirmRow, ErrorNote, HealthBadge, Icons, StatusBadge } from '../components/ui.jsx';
 
 const scrollTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -32,6 +32,7 @@ function HealthRing({ assigned, total }) {
       <svg width="100%" height="100%" viewBox="0 0 200 200" aria-hidden="true">
         <circle className="ring-track" cx="100" cy="100" r="88" fill="none" strokeWidth="10" />
         <circle className="ring-fill" cx="100" cy="100" r="88" fill="none" strokeWidth="10" strokeLinecap="round" strokeDasharray={`${dash} ${circumference}`} transform="rotate(-90 100 100)" />
+        <circle className="ring-dot" cx="100" cy="12" r="7" />
       </svg>
       <div className="ring-text">
         <span className="ring-number">{assigned}</span>
@@ -53,6 +54,7 @@ function ProjectPage({ projectId }) {
   const { projects, projectById, tasks: allTasks, topTasksOf, subprojectsOf, nameOf, sidePane } = useData();
   const navigate = useNavigate();
   const [confirming, setConfirming] = useState(false);
+  const [filter, setFilter] = useState('all');
   const { busy, error, setError, run } = useAction();
 
   const project = projectById.get(projectId);
@@ -67,7 +69,7 @@ function ProjectPage({ projectId }) {
   }
 
   const tasks = topTasksOf(project.id);
-  const taskRows = projectTaskRows(allTasks, project.id);
+  const taskRows = filterTaskRows(projectTaskRows(allTasks, project.id), filter);
   const health = taskHealth(tasks);
   const groups = groupTasks(tasks);
   const subprojects = subprojectsOf(project.id);
@@ -107,12 +109,29 @@ function ProjectPage({ projectId }) {
     else run(() => saveSidePane(user.uid, result.next));
   };
 
+  const manageItems = canManage && (
+    <>
+      <button type="button" className="menu-item" onClick={() => setStatus(completed ? 'active' : 'completed')} disabled={busy}>
+        {completed ? 'Reopen' : 'Mark complete'}
+      </button>
+      <Link to={`${projectPath(project.id)}/edit`} className="menu-item">Edit</Link>
+      <button type="button" className="menu-item danger" onClick={() => setConfirming(true)}>Delete</button>
+    </>
+  );
+
   return (
     <div className="project-detail">
-      <TopBar>
-        <Link to={back} className="topbar-back">‹ {parent ? parent.name : 'Projects'}</Link>
-        <span className="topbar-title">{project.name}</span>
-      </TopBar>
+      <div className="detail-bar">
+        <Link to={back} className="icon-btn" aria-label={`Back to ${parent ? parent.name : 'projects'}`}><Icons.arrowLeft /></Link>
+        <span className="detail-bar-title">{parent ? parent.name : 'Projects'}</span>
+        {/* The side pane button only applies on wide screens, so phones only get the menu when there's more in it. */}
+        <ActionsMenu label="Project actions" className={canManage ? '' : 'pin-only'}>
+          <button type="button" className="menu-item pin-toggle" onClick={togglePane} disabled={busy} aria-pressed={pinned}>
+            {pinned ? 'Remove from side pane' : 'Add to side pane'}
+          </button>
+          {manageItems}
+        </ActionsMenu>
+      </div>
 
       <section className="hero hero-project enter">
         {ancestors.length > 0 && (
@@ -133,30 +152,16 @@ function ProjectPage({ projectId }) {
           </Link>
           {isAdmin && !isCreator && <span className="admin-note"><Icons.admin width="16" height="16" />You can manage this as an admin.</span>}
         </div>
-        <div className="hero-actions hero-actions-row">
-          <Link to={`${projectPath(project.id)}/tasks/new`} className="pill">Add a task</Link>
+        <div className="project-actions">
+          <Link to={`${projectPath(project.id)}/tasks/new`} className="pill pill-square"><Icons.plus />Add a task</Link>
           {canAddSubproject(project) && (
-            <Link to={`${projectPath(project.id)}/subprojects/new`} className="pill pill-plain">Add a subproject</Link>
-          )}
-          {groups.unclaimed.length > 0 && (
-            <button type="button" className="textlink" onClick={() => scrollTo('project-tasks')}>See what still needs someone<Icons.chevron /></button>
+            <Link to={`${projectPath(project.id)}/subprojects/new`} className="pill pill-square pill-outline"><Icons.layers />Add a subproject</Link>
           )}
         </div>
-        {!confirming && (
-          <div className="owner-actions">
-            <button type="button" className="textlink pin-toggle" onClick={togglePane} disabled={busy} aria-pressed={pinned}>
-              {pinned ? 'Remove from side pane' : 'Add to side pane'}
-            </button>
-            {canManage && (
-              <>
-                <button type="button" className="textlink" onClick={() => setStatus(completed ? 'active' : 'completed')} disabled={busy}>
-                  {completed ? 'Reopen' : 'Mark complete'}
-                </button>
-                <Link to={`${projectPath(project.id)}/edit`} className="textlink">Edit</Link>
-                <button type="button" className="textlink danger" onClick={() => setConfirming(true)}>Delete</button>
-              </>
-            )}
-          </div>
+        {groups.unclaimed.length > 0 && (
+          <button type="button" className="jump-row" onClick={() => scrollTo('project-tasks')}>
+            See what still needs someone<Icons.chevronDown />
+          </button>
         )}
         {confirming && (
           <ConfirmRow question={deleteQuestion()} busy={busy} onConfirm={doDelete} onCancel={() => setConfirming(false)} />
@@ -165,50 +170,58 @@ function ProjectPage({ projectId }) {
       </section>
 
       <section aria-label="How this project is doing" className="dark-band">
-        <HealthRing assigned={health.assigned} total={health.total} />
-        <div className="dark-copy">
-          <HealthBadge label={health.label} />
-          <p className="dark-sentence words">
-            {healthSentence(health).split(' ').map((word, i) => (
-              <span key={i} className="word" style={{ '--i': i }}>{word} </span>
-            ))}
-          </p>
-          <div className="tiles">
-            <div className="tile"><span className="tile-n">{started}</span><span>Covered</span></div>
-            <div className="tile"><span className="tile-n">{groups.todo.length}</span><span>Thin</span></div>
-            <div className="tile"><span className="tile-n">{groups.unclaimed.length}</span><span>Unclaimed</span></div>
+        <div className="health-top">
+          <HealthRing assigned={health.assigned} total={health.total} />
+          <div className="dark-copy">
+            <HealthBadge label={health.label} />
+            <p className="dark-sentence words">
+              {healthSentence(health).split(' ').map((word, i) => (
+                <span key={i} className="word" style={{ '--i': i }}>{word} </span>
+              ))}
+            </p>
           </div>
+        </div>
+        <div className="tiles">
+          <div className="tile"><Icons.shield /><span className="tile-n">{started}</span><span>Covered</span></div>
+          <div className="tile"><Icons.layers /><span className="tile-n">{groups.todo.length}</span><span>Thin</span></div>
+          <div className="tile"><Icons.user /><span className="tile-n">{groups.unclaimed.length}</span><span>Unclaimed</span></div>
         </div>
       </section>
 
       {subprojects.length > 0 && (
-        <section aria-labelledby="h-subprojects" className="band">
-          <div className="band-inner stack-md">
-            <div className="section-head">
-              <h2 id="h-subprojects" className="headline">Subprojects.</h2>
-              <p className="sub">
-                {doneSubprojects} of {plural(subprojects.length, 'subproject', 'subprojects')} completed.
-                {!completed && doneSubprojects < subprojects.length && ' They all need to be completed before this project can be.'}
-              </p>
-            </div>
-            <div className="grid grid-cards">
-              {subprojects.map((p) => <ProjectCard key={p.id} project={p} />)}
-            </div>
+        <section aria-labelledby="h-subprojects" className="detail-section">
+          <div className="list-head">
+            <h2 id="h-subprojects" className="list-heading">Subprojects</h2>
+            <span className="muted-sm">{doneSubprojects} of {subprojects.length} completed</span>
+          </div>
+          {!completed && doneSubprojects < subprojects.length && (
+            <p className="muted-sm">They all need to be completed before this project can be.</p>
+          )}
+          <div className="project-list">
+            {subprojects.map((p) => <ProjectCard key={p.id} project={p} />)}
           </div>
         </section>
       )}
 
-      <section id="project-tasks" aria-labelledby="h-project-tasks" className="band project-tasks">
-        <div className="band-inner stack-md">
+      <section id="project-tasks" aria-labelledby="h-project-tasks" className="detail-section project-tasks">
+        <div className="list-head">
           <h2 id="h-project-tasks" className="list-heading">Tasks</h2>
-          {taskRows.length ? (
-            <ul className="task-list">
-              {taskRows.map(({ item, depth }) => <TaskRow key={item.id} task={item} depth={depth} />)}
-            </ul>
-          ) : (
-            <p className="empty">No tasks yet. <Link to={`${projectPath(project.id)}/tasks/new`}>Add the first one</Link>.</p>
-          )}
+          <div className="tabs" role="group" aria-label="Show">
+            {Object.entries(TASK_FILTERS).map(([key, text]) => (
+              <button key={key} type="button" className={`tab${filter === key ? ' is-on' : ''}`} aria-pressed={filter === key} onClick={() => setFilter(key)}>{text}</button>
+            ))}
+          </div>
         </div>
+        {taskRows.length ? (
+          <ul className="task-list">
+            {taskRows.map(({ item, depth }) => <TaskRow key={item.id} task={item} depth={depth} />)}
+          </ul>
+        ) : (
+          <p className="empty">
+            {emptyTaskText(filter)}
+            {filter === 'all' && <> <Link to={`${projectPath(project.id)}/tasks/new`}>Add the first one</Link>.</>}
+          </p>
+        )}
       </section>
 
       <Outlet />

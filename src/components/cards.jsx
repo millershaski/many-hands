@@ -3,9 +3,11 @@ import { useAuth } from '../lib/auth.jsx';
 import { useData } from '../lib/data.jsx';
 import { useAction } from '../lib/errors.js';
 import { taskHealth } from '../lib/health.js';
-import { takeTask } from '../lib/api.js';
+import { takeTask, updateTask } from '../lib/api.js';
 import { projectPath, taskPath } from '../lib/paths.js';
-import { DueBadge, ErrorNote, HealthBadge, LockNote, StatusBadge, firstName } from './ui.jsx';
+import { projectLook } from '../lib/project-look.js';
+import { canCheckOff, statusWhenChecked } from '../lib/task-list.js';
+import { Avatar, DueBadge, ErrorNote, HealthBadge, Icons, LockNote, StatusBadge, firstName } from './ui.jsx';
 
 export function TakeButton({ taskId }) {
   const { user } = useAuth();
@@ -77,10 +79,15 @@ export function HeldTaskCard({ task }) {
 
 const TASK_LABEL = { todo: 'To do', doing: 'Doing', done: 'Done' };
 
+const PROJECT_ICONS = { clipboard: Icons.clipboard, layers: Icons.layers, box: Icons.box, archive: Icons.archive, check: Icons.checkCircle };
+
+// A project in a list: a colored tile matching its badge, its name, and a chevron.
 export function ProjectCard({ project, selected, depth = 0 }) {
   const { topTasksOf } = useData();
   // Like the project's own page: its main tasks. Whoever holds one is on its subtasks too.
   const health = taskHealth(topTasksOf(project.id));
+  const look = projectLook(project, health.label);
+  const Icon = PROJECT_ICONS[look.icon];
   return (
     <Link
       to={projectPath(project.id)}
@@ -88,28 +95,62 @@ export function ProjectCard({ project, selected, depth = 0 }) {
       className={`card project-card${selected ? ' is-selected' : ''}${depth ? ' is-sub' : ''}`}
       style={depth ? { '--depth': depth } : undefined}
     >
-      <div className="row-between">
-        <h3>{project.name}</h3>
+      <span className={`project-tile tone-${look.tone}`} aria-hidden="true"><Icon /></span>
+      <span className="project-card-text">
         {project.status === 'completed' ? <StatusBadge status="completed" /> : <HealthBadge label={health.label} />}
-      </div>
+        <h3>{project.name}</h3>
+      </span>
+      <Icons.chevron className="project-card-chevron" />
     </Link>
   );
 }
 
-// One line in a project's task list: what it is, where it stands, and who holds it.
-// Subtasks are indented under the task they belong to.
+// One line in a project's task list: a checkbox to tick it off, its title and status, and who holds
+// it, or a button to take it. Subtasks are indented under the task they belong to.
 export function TaskRow({ task, depth = 0 }) {
-  const { user } = useAuth();
-  const { nameOf } = useData();
-  const holder = !task.assigneeId ? 'No one yet' : task.assigneeId === user.uid ? 'You' : nameOf(task.assigneeId);
+  const { user, isAdmin } = useAuth();
+  const { nameOf, taskById, projectById } = useData();
+  const { busy, error, run } = useAction();
+  const done = task.status === 'done';
+  const checkable = canCheckOff(task, { uid: user.uid, isAdmin, taskById, projectById });
+  const holder = task.assigneeId ? (task.assigneeId === user.uid ? 'you' : nameOf(task.assigneeId)) : null;
+  const whyLocked = task.assigneeId
+    ? `Only ${holder === 'you' ? 'you' : firstName(holder)} and whoever set this task up can tick it off.`
+    : 'Take this task before ticking it off.';
   return (
-    <li className={`card task-row${depth ? ' is-sub' : ''}`} style={depth ? { '--depth': depth } : undefined}>
+    <li className={`card task-row${depth ? ' is-sub' : ''}${done ? ' is-done' : ''}`} style={depth ? { '--depth': depth } : undefined}>
+      <input
+        type="checkbox"
+        className="task-check"
+        aria-label={`Done: ${task.title}`}
+        title={checkable ? undefined : whyLocked}
+        checked={done}
+        disabled={!checkable || busy}
+        onChange={(e) => run(() => updateTask(task.id, { status: statusWhenChecked(e.target.checked) }))}
+      />
       <Link to={taskPath(task)} className="stretched task-row-title">{task.title}</Link>
       <span className="task-row-meta">
         <StatusBadge status={task.status} />
         <DueBadge item={task} />
-        <span className="muted-sm">{holder}</span>
+        {task.assigneeId ? (
+          <span className="task-holder" title={`Held by ${holder}`}>
+            <Avatar id={task.assigneeId} name={nameOf(task.assigneeId)} size={30} />
+            <span className="sr-only">Held by {holder}</span>
+          </span>
+        ) : (
+          <button
+            type="button"
+            className="icon-btn task-take"
+            aria-label={`Take “${task.title}”`}
+            title="Take this task"
+            disabled={busy}
+            onClick={() => run(() => takeTask(task.id, user.uid))}
+          >
+            <Icons.userPlus />
+          </button>
+        )}
       </span>
+      <ErrorNote>{error}</ErrorNote>
     </li>
   );
 }
