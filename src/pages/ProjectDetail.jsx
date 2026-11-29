@@ -3,7 +3,9 @@ import { Link, Outlet, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../lib/auth.jsx';
 import { useData } from '../lib/data.jsx';
 import { useAction } from '../lib/errors.js';
-import { groupTasks, healthSentence, taskHealth } from '../lib/health.js';
+import { formatDue } from '../lib/dates.js';
+import { completionStats } from '../lib/health.js';
+import { projectSchedule, scheduleSentence } from '../lib/schedule.js';
 import {
   ancestorsOf,
   canAddSubproject,
@@ -19,14 +21,15 @@ import { TASK_FILTERS, emptyTaskText, filterTaskRows } from '../lib/task-list.js
 import { deleteProject, saveSidePane, setProjectIcon, updateProject } from '../lib/api.js';
 import { PROJECT_ICONS, projectLook } from '../lib/project-look.js';
 import { ProjectCard, TaskRow } from '../components/cards.jsx';
-import { ActionsMenu, ConfirmRow, ErrorNote, HealthBadge, Icons, InlineField, Modal, PROJECT_ICON, StatusBadge } from '../components/ui.jsx';
+import { ActionsMenu, ConfirmRow, ErrorNote, Icons, InlineField, Modal, PROJECT_ICON, ScheduleBadge, StatusBadge } from '../components/ui.jsx';
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
-function HealthRing({ assigned, total }) {
+// How many of the project's tasks are due on or before its due date (see schedule.js).
+function ScheduleRing({ inTime, total }) {
   const circumference = 2 * Math.PI * 88;
-  const dash = total ? (assigned / total) * circumference : 0;
-  const text = `${assigned} of ${total} ${total === 1 ? 'task has' : 'tasks have'} someone`;
+  const dash = total ? (inTime / total) * circumference : 0;
+  const text = `${inTime} of ${total} ${total === 1 ? 'task' : 'tasks'} due on time`;
   return (
     <div className="ring" role="img" aria-label={text}>
       <svg width="100%" height="100%" viewBox="0 0 200 200" aria-hidden="true">
@@ -35,8 +38,8 @@ function HealthRing({ assigned, total }) {
         <circle className="ring-dot" cx="100" cy="12" r="7" />
       </svg>
       <div className="ring-text">
-        <span className="ring-number">{assigned}</span>
-        <span>of {total} {total === 1 ? 'task has' : 'tasks have'} someone</span>
+        <span className="ring-number">{inTime}</span>
+        <span>of {total} {total === 1 ? 'task' : 'tasks'} due on time</span>
       </div>
     </div>
   );
@@ -44,9 +47,9 @@ function HealthRing({ assigned, total }) {
 
 // "Change project icon": picking one saves it and closes. Automatic goes back to the icon that
 // follows the project's state.
-function IconPicker({ project, healthLabel, onClose }) {
+function IconPicker({ project, onClose }) {
   const { busy, error, run } = useAction();
-  const look = projectLook({ ...project, icon: null }, healthLabel);
+  const look = projectLook({ ...project, icon: null });
   const Auto = PROJECT_ICON[look.icon];
   const pick = (icon) => run(async () => {
     await setProjectIcon(project.id, icon);
@@ -120,10 +123,11 @@ function ProjectPage({ projectId }) {
     );
   }
 
+  // The project's main tasks. Its dashboard counts only these, not their subtasks.
   const tasks = topTasksOf(project.id);
+  const stats = completionStats(tasks);
   const taskRows = filterTaskRows(projectTaskRows(allTasks, project.id), filter);
-  const health = taskHealth(tasks);
-  const groups = groupTasks(tasks);
+  const schedule = projectSchedule(project, tasks);
   const subprojects = subprojectsOf(project.id);
   const doneSubprojects = subprojects.filter((p) => p.status === 'completed').length;
   const ancestors = ancestorsOf(projects, project.id);
@@ -133,7 +137,6 @@ function ProjectPage({ projectId }) {
   const canManage = canManageProject(project, { uid: user.uid, isAdmin });
   const completed = project.status === 'completed';
   const pinned = isPinned(sidePane, project.id);
-  const started = groups.doing.length + groups.done.length;
 
   // Everything that disappears along with the project.
   const below = descendantIds(projects, project.id);
@@ -213,6 +216,9 @@ function ProjectPage({ projectId }) {
             <h1 className="sr-only">{project.name}</h1>
             <InlineField label="Project name" className="field title-field" value={project.name} required maxLength={80} autoFocus onSave={(name) => run(() => updateProject(project.id, { name }))} />
             <InlineField label="Project description" multiline value={project.description || ''} maxLength={2000} placeholder="What's this about? Where?" onSave={(description) => run(() => updateProject(project.id, { description }))} />
+            <label className="lbl">Due date
+              <input className="field" type="date" value={project.dueDate || ''} onChange={(e) => run(() => updateProject(project.id, { dueDate: e.target.value || null }))} />
+            </label>
           </div>
         ) : (
           <>
@@ -220,10 +226,16 @@ function ProjectPage({ projectId }) {
             {project.description && <p className="lede preline">{project.description}</p>}
           </>
         )}
-        {(completed || (isAdmin && !isCreator)) && (
+        {(completed || project.dueDate || (isAdmin && !isCreator)) && (
           <div className="meta-row">
             {/* Only a finished project is marked; active is the normal state. */}
             {completed && <StatusBadge status="completed" />}
+            {project.dueDate && (
+              <span className={`badge badge-icon ${schedule.status === 'overdue' ? 'tone-risk' : 'tone-todo'}`} title="Due date">
+                <Icons.calendar width="16" height="16" />
+                {schedule.status === 'overdue' && 'Overdue · '}{formatDue(project.dueDate)}
+              </span>
+            )}
             {isAdmin && !isCreator && <span className="admin-note"><Icons.admin width="16" height="16" />You can manage this as an admin.</span>}
           </div>
         )}
@@ -239,22 +251,26 @@ function ProjectPage({ projectId }) {
         <ErrorNote>{error}</ErrorNote>
       </section>
 
-      <section aria-label="How this project is doing" className="dark-band">
+      <section aria-label="Project schedule" className="dark-band">
         <div className="health-top">
-          <HealthRing assigned={health.assigned} total={health.total} />
+          <ScheduleRing inTime={schedule.inTime} total={schedule.total} />
           <div className="dark-copy">
-            <HealthBadge label={health.label} />
+            <ScheduleBadge status={schedule.status} label={schedule.label} />
             <p className="dark-sentence words">
-              {healthSentence(health).split(' ').map((word, i) => (
+              {scheduleSentence(schedule, formatDue).split(' ').map((word, i) => (
                 <span key={i} className="word" style={{ '--i': i }}>{word} </span>
               ))}
             </p>
           </div>
         </div>
         <div className="tiles">
-          <div className="tile"><Icons.shield /><span className="tile-n">{started}</span><span>Covered</span></div>
-          <div className="tile"><Icons.layers /><span className="tile-n">{groups.todo.length}</span><span>Thin</span></div>
-          <div className="tile"><Icons.user /><span className="tile-n">{groups.unclaimed.length}</span><span>Unclaimed</span></div>
+          <div className="tile tile-unfinished"><Icons.clipboard /><span className="tile-n">{stats.unfinished}</span><span>Tasks Unfinished</span></div>
+          <div className="tile tile-finished"><Icons.checkCircle /><span className="tile-n">{stats.finished}</span><span>Tasks Finished</span></div>
+          <div className="tile tile-total"><Icons.layers /><span className="tile-n">{stats.total}</span><span>Total Tasks</span></div>
+        </div>
+        <div className="percent-row">
+          <span>Percentage complete</span>
+          <span className="percent-n">{stats.percent}%</span>
         </div>
       </section>
 
@@ -291,7 +307,7 @@ function ProjectPage({ projectId }) {
         )}
       </section>
 
-      {pickingIcon && canManage && <IconPicker project={project} healthLabel={health.label} onClose={() => setPickingIcon(false)} />}
+      {pickingIcon && canManage && <IconPicker project={project} onClose={() => setPickingIcon(false)} />}
       <Outlet />
     </div>
   );

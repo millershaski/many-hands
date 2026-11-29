@@ -569,6 +569,7 @@ textarea.field { padding: var(--space-3) var(--space-4); line-height: 1.4; resiz
 .card.project-card { flex-direction: row; align-items: center; gap: var(--space-4); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--surface); box-shadow: 0 0 0 1px var(--separator), var(--shadow-xs); }
 .project-card h3 { font-size: 18px; }
 .project-card.is-selected { background: var(--accent-soft); box-shadow: 0 0 0 2px var(--link); }
+.tone-project { background: var(--accent-soft); color: var(--link); }
 .project-tile { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 52px; height: 52px; border-radius: var(--radius-md); }
 .project-card-text { display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: var(--space-1); min-width: 0; }
 .project-card-chevron { flex-shrink: 0; color: var(--ink-2); }
@@ -617,9 +618,11 @@ textarea.field { padding: var(--space-3) var(--space-4); line-height: 1.4; resiz
 .tile { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--space-0) var(--space-2); padding: var(--space-3); border-radius: var(--radius-md); background: var(--health-tile); box-shadow: inset 0 0 0 1px var(--health-line); color: var(--on-header-2); font-size: 13px; line-height: 1.3; overflow-wrap: normal; }
 .tile > span:last-child { grid-column: 1 / -1; }
 .tile-n { font-size: 24px; font-weight: 700; line-height: 1.1; color: var(--on-header); }
-.tile:nth-child(1) svg { color: var(--tile-covered); }
-.tile:nth-child(2) svg { color: var(--tile-thin); }
-.tile:nth-child(3) svg { color: var(--tile-unclaimed); }
+.tile-unfinished svg { color: var(--tile-thin); }
+.tile-finished svg { color: var(--tile-covered); }
+.tile-total svg { color: var(--tile-unclaimed); }
+.percent-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--health-line); color: var(--on-header-2); font-size: 15px; }
+.percent-n { font-size: 24px; font-weight: 700; line-height: 1.1; color: var(--on-header); }
 
 .detail-section { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-6) var(--gutter) 0; }
 .detail-section:last-of-type { padding-bottom: var(--section); }

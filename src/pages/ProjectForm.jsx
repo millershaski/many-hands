@@ -20,12 +20,13 @@ export default function ProjectForm({ mode = 'new' }) {
   const parent = mode === 'sub' ? projectById.get(projectId) : null;
   const [name, setName] = useState(project?.name || '');
   const [description, setDescription] = useState(project?.description || '');
+  const [dueDate, setDueDate] = useState(project?.dueDate || '');
   const { busy, error, run } = useAction();
 
   // What the form opened with, kept so closing can tell whether anything was changed.
-  const initial = useRef({ name, description }).current;
+  const initial = useRef({ name, description, dueDate }).current;
   const [discarding, setDiscarding] = useState(false);
-  const dirty = hasUnsavedChanges(initial, { name, description });
+  const dirty = hasUnsavedChanges(initial, { name, description, dueDate });
 
   const close = () => navigate(projectId ? projectPath(projectId) : '/projects');
   // Cancel, Esc and a backdrop click all come through here. A successful save navigates directly.
@@ -58,7 +59,7 @@ export default function ProjectForm({ mode = 'new' }) {
 
   const submit = (e) => {
     e.preventDefault();
-    const values = { name: name.trim(), description: description.trim() };
+    const values = { name: name.trim(), description: description.trim(), dueDate: dueDate || null };
     run(async () => {
       if (isEdit) {
         await updateProject(project.id, values);
@@ -95,6 +96,10 @@ export default function ProjectForm({ mode = 'new' }) {
         </label>
         <label className="lbl">Description
           <textarea className="field" rows={4} maxLength={2000} placeholder="What's this about? Where?" value={description} onChange={(e) => setDescription(e.target.value)} />
+        </label>
+        <label className="lbl">Due date
+          <input className="field" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+          {dueDate && <button type="button" className="textlink small" onClick={() => setDueDate('')}>Clear date</button>}
         </label>
         <ErrorNote>{error}</ErrorNote>
         <button type="submit" className="pill pill-lg" disabled={busy}>

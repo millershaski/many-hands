@@ -2,12 +2,13 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../lib/auth.jsx';
 import { useData } from '../lib/data.jsx';
 import { useAction } from '../lib/errors.js';
-import { taskHealth } from '../lib/health.js';
+import { formatDue } from '../lib/dates.js';
 import { takeTask, updateTask } from '../lib/api.js';
 import { projectPath, taskPath } from '../lib/paths.js';
 import { projectLook } from '../lib/project-look.js';
+import { projectSchedule } from '../lib/schedule.js';
 import { canCheckOff, statusWhenChecked } from '../lib/task-list.js';
-import { Avatar, DueBadge, ErrorNote, HealthBadge, Icons, LockNote, PROJECT_ICON, StatusBadge, firstName } from './ui.jsx';
+import { Avatar, DueBadge, ErrorNote, Icons, LockNote, PROJECT_ICON, StatusBadge, firstName } from './ui.jsx';
 
 export function TakeButton({ taskId }) {
   const { user } = useAuth();
@@ -80,12 +81,13 @@ export function HeldTaskCard({ task }) {
 const TASK_LABEL = { todo: 'To do', doing: 'Doing', done: 'Done' };
 
 // A project in a list: a colored tile matching its badge, its name, and a chevron.
+// A project in a list: its tile, its name and due date, "Completed" once it is, and a chevron.
 export function ProjectCard({ project, selected, depth = 0 }) {
   const { topTasksOf } = useData();
-  // Like the project's own page: its main tasks. Whoever holds one is on its subtasks too.
-  const health = taskHealth(topTasksOf(project.id));
-  const look = projectLook(project, health.label);
+  const look = projectLook(project);
   const Icon = PROJECT_ICON[look.icon];
+  // Overdue by its main tasks, as on the project's own page (see schedule.js).
+  const overdue = project.dueDate && projectSchedule(project, topTasksOf(project.id)).status === 'overdue';
   return (
     <Link
       to={projectPath(project.id)}
@@ -95,9 +97,14 @@ export function ProjectCard({ project, selected, depth = 0 }) {
     >
       <span className={`project-tile tone-${look.tone}`} aria-hidden="true"><Icon /></span>
       <span className="project-card-text">
-        {project.status === 'completed' ? <StatusBadge status="completed" /> : <HealthBadge label={health.label} />}
         <h3>{project.name}</h3>
+        {project.dueDate && (
+          overdue
+            ? <span className="badge badge-due tone-risk">Overdue · {formatDue(project.dueDate)}</span>
+            : <span className="muted-sm" title="Due date">{formatDue(project.dueDate)}</span>
+        )}
       </span>
+      {project.status === 'completed' && <StatusBadge status="completed" />}
       <Icons.chevron className="project-card-chevron" />
     </Link>
   );

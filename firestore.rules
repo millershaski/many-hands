@@ -120,10 +120,11 @@ service cloud.firestore {
       return id is string && exists(/databases/$(database)/documents/projects/$(id));
     }
     // icon is optional: one of the icons in PROJECT_ICONS (src/lib/project-look.js). Without it,
-    // the app picks one from the project's state.
+    // the app picks one from the project's state. dueDate is optional too, like a task's.
     function validProject() {
       return incoming().keys().hasAll(['name', 'description', 'parentId', 'status', 'createdBy', 'createdAt'])
-        && incoming().keys().hasOnly(['name', 'description', 'parentId', 'status', 'createdBy', 'createdAt', 'icon'])
+        && incoming().keys().hasOnly(['name', 'description', 'parentId', 'status', 'createdBy', 'createdAt', 'icon', 'dueDate'])
+        && validDueDate()
         && isText(incoming().name, 1, 80)
         && isText(incoming().description, 0, 2000)
         && incoming().status in ['active', 'completed']

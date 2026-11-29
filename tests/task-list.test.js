@@ -50,26 +50,19 @@ test('ticking marks a task done, and unticking puts it back to To do', () => {
 });
 
 // ---- project tiles ----
-test('a completed project shows a green check, whatever its health', () => {
-  assert.deepEqual(projectLook({ status: 'completed' }, 'At risk'), { tone: 'covered', icon: 'check' });
+test('an active project has a green clipboard tile', () => {
+  assert.deepEqual(projectLook({ status: 'active' }), { tone: 'project', icon: 'clipboard' });
 });
-test('an active project\'s tile matches its health badge', () => {
-  assert.deepEqual(projectLook({ status: 'active' }, 'Covered'), { tone: 'covered', icon: 'clipboard' });
-  assert.deepEqual(projectLook({ status: 'active' }, 'Thin'), { tone: 'thin', icon: 'layers' });
-  assert.deepEqual(projectLook({ status: 'active' }, 'At risk'), { tone: 'risk', icon: 'box' });
-  assert.deepEqual(projectLook({ status: 'active' }, 'Orphaned'), { tone: 'orphan', icon: 'archive' });
+test('a completed project has a green check tile', () => {
+  assert.deepEqual(projectLook({ status: 'completed' }), { tone: 'covered', icon: 'check' });
 });
-test('an unknown health label falls back to Orphaned', () => {
-  assert.deepEqual(projectLook({ status: 'active' }, 'Mystery'), { tone: 'orphan', icon: 'archive' });
-});
-test("a picked icon replaces the automatic one, and the color still follows the project's state", () => {
-  assert.deepEqual(projectLook({ status: 'active', icon: 'heart' }, 'At risk'), { tone: 'risk', icon: 'heart' });
-  assert.deepEqual(projectLook({ status: 'active', icon: 'leaf' }, 'Covered'), { tone: 'covered', icon: 'leaf' });
-  assert.deepEqual(projectLook({ status: 'completed', icon: 'star' }, 'At risk'), { tone: 'covered', icon: 'star' });
+test('a picked icon replaces the automatic one, and the color still shows whether it is completed', () => {
+  assert.deepEqual(projectLook({ status: 'active', icon: 'heart' }), { tone: 'project', icon: 'heart' });
+  assert.deepEqual(projectLook({ status: 'completed', icon: 'star' }), { tone: 'covered', icon: 'star' });
 });
 test('an unknown or missing icon falls back to the automatic one', () => {
-  assert.deepEqual(projectLook({ status: 'active', icon: 'rocket' }, 'Thin'), { tone: 'thin', icon: 'layers' });
-  assert.deepEqual(projectLook({ status: 'active', icon: null }, 'Thin'), { tone: 'thin', icon: 'layers' });
+  assert.deepEqual(projectLook({ status: 'active', icon: 'rocket' }), { tone: 'project', icon: 'clipboard' });
+  assert.deepEqual(projectLook({ status: 'active', icon: null }), { tone: 'project', icon: 'clipboard' });
 });
 test('there are 16 icons to pick from, each with a name and a unique key', () => {
   assert.equal(PROJECT_ICONS.length, 16);

@@ -244,6 +244,23 @@ test('a new project can start with an icon from the list, or none', async () => 
   await assertSucceeds(setDoc(doc(asUser('bob'), 'projects/new2'), project('bob')));
   await assertFails(setDoc(doc(asUser('bob'), 'projects/new3'), project('bob', { icon: 'rocket' })));
 });
+test('a project can start with a due date or without one; malformed dates fail', async () => {
+  const db = asUser('bob');
+  await assertSucceeds(setDoc(doc(db, 'projects/d1'), project('bob', { dueDate: '2026-12-10' })));
+  await assertSucceeds(setDoc(doc(db, 'projects/d2'), project('bob', { dueDate: null })));
+  await assertSucceeds(setDoc(doc(db, 'projects/d3'), project('bob')));
+  await assertFails(setDoc(doc(db, 'projects/d4'), project('bob', { dueDate: 'Dec 10' })));
+  await assertFails(setDoc(doc(db, 'projects/d5'), project('bob', { dueDate: when })));
+});
+test('the creator can set, change and clear a project due date; other members cannot', async () => {
+  const db = asUser('pam');
+  await assertSucceeds(updateDoc(doc(db, 'projects/proj1'), { dueDate: '2026-12-10' }));
+  await assertSucceeds(updateDoc(doc(db, 'projects/proj1'), { dueDate: '2027-01-15' }));
+  await assertSucceeds(updateDoc(doc(db, 'projects/proj1'), { dueDate: null }));
+  await assertSucceeds(updateDoc(doc(db, 'projects/proj1'), { dueDate: deleteField() }));
+  await assertFails(updateDoc(doc(db, 'projects/proj1'), { dueDate: '12/10/2026' }));
+  await assertFails(updateDoc(doc(asUser('bob'), 'projects/proj1'), { dueDate: '2026-12-10' }));
+});
 test('the creator or an admin can delete a project; other members cannot', async () => {
   await assertFails(deleteDoc(doc(asUser('bob'), 'projects/proj1')));
   await assertSucceeds(deleteDoc(doc(asUser('pam'), 'projects/proj1')));

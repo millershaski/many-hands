@@ -1,39 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { taskHealth, groupTasks } from '../src/lib/health.js';
 
-const tasks = (assigned, unassigned) => [
-  ...Array(assigned).fill({ assigneeId: 'a', status: 'todo' }),
-  ...Array(unassigned).fill({ assigneeId: null, status: 'todo' }),
-];
-
-test('Orphaned when there are no tasks', () => {
-  assert.equal(taskHealth([]).label, 'Orphaned');
+// ---- the project dashboard ----
+test('completionStats counts unfinished, finished and total tasks', async () => {
+  const { completionStats } = await import('../src/lib/health.js');
+  const list = [{ status: 'todo' }, { status: 'doing' }, { status: 'done' }, { status: 'done' }];
+  assert.deepEqual(completionStats(list), { unfinished: 2, finished: 2, total: 4, percent: 50 });
 });
-test('Covered when every task has an assignee', () => {
-  assert.equal(taskHealth(tasks(3, 0)).label, 'Covered');
+test('Doing counts as unfinished; only Done counts as finished', async () => {
+  const { completionStats } = await import('../src/lib/health.js');
+  assert.deepEqual(completionStats([{ status: 'doing' }]), { unfinished: 1, finished: 0, total: 1, percent: 0 });
 });
-test('Thin when some are unassigned', () => {
-  assert.equal(taskHealth(tasks(3, 1)).label, 'Thin');
-  assert.equal(taskHealth(tasks(2, 2)).label, 'Thin');
+test('the percentage is rounded to a whole number', async () => {
+  const { completionStats } = await import('../src/lib/health.js');
+  assert.equal(completionStats([{ status: 'done' }, { status: 'todo' }, { status: 'todo' }]).percent, 33);
+  assert.equal(completionStats([{ status: 'done' }, { status: 'done' }, { status: 'todo' }]).percent, 67);
 });
-test('At risk when most are unassigned', () => {
-  assert.equal(taskHealth(tasks(1, 2)).label, 'At risk');
-  assert.equal(taskHealth(tasks(0, 2)).label, 'At risk');
-});
-test('groups unclaimed first, then by status', () => {
-  const g = groupTasks([
-    { assigneeId: null, status: 'doing' },
-    { assigneeId: 'a', status: 'todo' },
-    { assigneeId: 'a', status: 'doing' },
-    { assigneeId: 'a', status: 'done' },
-  ]);
-  assert.deepEqual([g.unclaimed.length, g.todo.length, g.doing.length, g.done.length], [1, 1, 1, 1]);
-});
-test('healthSentence describes each label', async () => {
-  const { healthSentence } = await import('../src/lib/health.js');
-  assert.equal(healthSentence(taskHealth([])), 'No tasks yet. Add the first one.');
-  assert.equal(healthSentence(taskHealth(tasks(2, 0))), 'Every task has someone.');
-  assert.equal(healthSentence(taskHealth(tasks(1, 1))), 'Half the tasks have someone. 1 still needs a person.');
-  assert.equal(healthSentence(taskHealth(tasks(0, 3))), 'Most tasks need someone. 3 still need a person.');
+test('a project with every task finished is 100%, and one with no tasks is 0%', async () => {
+  const { completionStats } = await import('../src/lib/health.js');
+  assert.equal(completionStats([{ status: 'done' }, { status: 'done' }]).percent, 100);
+  assert.deepEqual(completionStats([]), { unfinished: 0, finished: 0, total: 0, percent: 0 });
 });
