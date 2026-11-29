@@ -3,10 +3,11 @@
 	- Cleaned up the task UI.
 	- Removed phone number requirement from account sign-up
 	- Added a password confirmation to the account sign-up.
-	
+	- Added an email confirmation box to signup.
+	- The app now defaults to light mode and dark mode is an experimental opt-in under account settings.
 	
 	
 [Untested]
-	- The app now defaults to light mode and dark mode is an experimental opt-in under account settings.
+	
 	
 	

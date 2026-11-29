@@ -3,13 +3,13 @@ import { COMMUNITY_NAME } from '../firebase.config.js';
 import { useAuth } from '../lib/auth.jsx';
 import { useAction } from '../lib/errors.js';
 import { saveNewMember } from '../lib/api.js';
-import { MIN_PASSWORD_LENGTH, signUpPasswordError } from '../lib/signup.js';
+import { signUpError } from '../lib/signup.js';
 import { ErrorNote, FormHead, Logo, PasswordInput } from '../components/ui.jsx';
 
 export default function AuthPage() {
   const { logIn, signUp, resetPassword } = useAuth();
   const [tab, setTab] = useState('login');
-  const [form, setForm] = useState({ name: '', email: '', password: '', confirmPassword: '' });
+  const [form, setForm] = useState({ name: '', email: '', confirmEmail: '', password: '', confirmPassword: '' });
   const [notice, setNotice] = useState('');
   const { busy, error, setError, run } = useAction();
   const isLogin = tab === 'login';
@@ -34,9 +34,9 @@ export default function AuthPage() {
       run(() => logIn(email, form.password));
       return;
     }
-    const passwordError = signUpPasswordError(form);
-    if (passwordError) {
-      setError(passwordError);
+    const formError = signUpError(form);
+    if (formError) {
+      setError(formError);
       return;
     }
     run(() => signUp({ name: form.name.trim(), email, password: form.password }));
@@ -75,11 +75,12 @@ export default function AuthPage() {
           <label className="lbl">Email
             <input className="field" type="email" autoComplete="email" maxLength={254} {...field('email')} />
           </label>
-          <PasswordInput
-            autoComplete={isLogin ? 'current-password' : 'new-password'}
-            hint={isLogin ? null : `At least ${MIN_PASSWORD_LENGTH} characters.`}
-            {...field('password')}
-          />
+          {!isLogin && (
+            <label className="lbl">Confirm email
+              <input className="field" type="email" autoComplete="email" maxLength={254} {...field('confirmEmail')} />
+            </label>
+          )}
+          <PasswordInput autoComplete={isLogin ? 'current-password' : 'new-password'} {...field('password')} />
           {!isLogin && (
             <PasswordInput label="Confirm password" autoComplete="new-password" {...field('confirmPassword')} />
           )}
