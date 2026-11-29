@@ -239,9 +239,9 @@ test('claim: cannot change any other field in the same write', async () => {
   await assertFails(updateDoc(doc(asUser('bob'), 'tasks/open'), { assigneeId: 'bob', title: 'Mine now' }));
   await assertFails(updateDoc(doc(asUser('bob'), 'tasks/open'), { assigneeId: 'bob', status: 'done' }));
 });
-test('an unassigned task cannot be edited without claiming it', async () => {
+test('an unassigned task cannot be edited without claiming it, unless you own the issue', async () => {
   await assertFails(updateDoc(doc(asUser('bob'), 'tasks/open'), { title: 'Edited' }));
-  await assertFails(updateDoc(doc(asUser('alice'), 'tasks/open'), { title: 'Even the creator' }));
+  await assertSucceeds(updateDoc(doc(asUser('alice'), 'tasks/open'), { title: 'Issue owner edit' }));
 });
 test('a second person cannot claim a task that was just taken', async () => {
   await assertSucceeds(updateDoc(doc(asUser('bob'), 'tasks/open'), { assigneeId: 'bob' }));
