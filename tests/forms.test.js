@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { hasUnsavedChanges } from '../src/lib/forms.js';
+import { hasUnsavedChanges, inlineSaveValue } from '../src/lib/forms.js';
 
 const blankProject = { name: '', description: '' };
 const savedTask = { projectId: 'p1', parentId: null, title: 'Bring tables', description: 'Two folding tables', status: 'doing', assigneeId: 'u1', dueDate: '2026-11-20' };
@@ -43,4 +43,25 @@ test('empty, null and undefined count as the same empty value', () => {
 test('missing arguments do not crash', () => {
   assert.equal(hasUnsavedChanges(), false);
   assert.equal(hasUnsavedChanges(undefined, { title: 'x' }), true);
+});
+
+// ---- edit in place (project name and description, task title and description) ----
+test('leaving a changed field saves the trimmed text', () => {
+  assert.equal(inlineSaveValue('  Coat drive ', 'Food drive'), 'Coat drive');
+});
+test('leaving an unchanged field saves nothing, even with extra spaces', () => {
+  assert.equal(inlineSaveValue('Food drive', 'Food drive'), null);
+  assert.equal(inlineSaveValue('Food drive  ', 'Food drive'), null);
+});
+test('a required field left empty saves nothing, so it goes back to its value', () => {
+  assert.equal(inlineSaveValue('   ', 'Food drive', true), null);
+  assert.equal(inlineSaveValue('', 'Food drive', true), null);
+});
+test('an optional field can be cleared', () => {
+  assert.equal(inlineSaveValue('', 'Saturday'), '');
+  assert.equal(inlineSaveValue('  ', 'Saturday'), '');
+});
+test('an empty optional field with no value yet saves nothing', () => {
+  assert.equal(inlineSaveValue('', undefined), null);
+  assert.equal(inlineSaveValue('', ''), null);
 });

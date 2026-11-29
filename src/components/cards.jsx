@@ -7,7 +7,7 @@ import { takeTask, updateTask } from '../lib/api.js';
 import { projectPath, taskPath } from '../lib/paths.js';
 import { projectLook } from '../lib/project-look.js';
 import { canCheckOff, statusWhenChecked } from '../lib/task-list.js';
-import { Avatar, DueBadge, ErrorNote, HealthBadge, Icons, LockNote, StatusBadge, firstName } from './ui.jsx';
+import { Avatar, DueBadge, ErrorNote, HealthBadge, Icons, LockNote, PROJECT_ICON, StatusBadge, firstName } from './ui.jsx';
 
 export function TakeButton({ taskId }) {
   const { user } = useAuth();
@@ -79,15 +79,13 @@ export function HeldTaskCard({ task }) {
 
 const TASK_LABEL = { todo: 'To do', doing: 'Doing', done: 'Done' };
 
-const PROJECT_ICONS = { clipboard: Icons.clipboard, layers: Icons.layers, box: Icons.box, archive: Icons.archive, check: Icons.checkCircle };
-
 // A project in a list: a colored tile matching its badge, its name, and a chevron.
 export function ProjectCard({ project, selected, depth = 0 }) {
   const { topTasksOf } = useData();
   // Like the project's own page: its main tasks. Whoever holds one is on its subtasks too.
   const health = taskHealth(topTasksOf(project.id));
   const look = projectLook(project, health.label);
-  const Icon = PROJECT_ICONS[look.icon];
+  const Icon = PROJECT_ICON[look.icon];
   return (
     <Link
       to={projectPath(project.id)}

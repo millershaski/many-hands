@@ -154,10 +154,10 @@ npm run preview
 | Collection | Fields |
 | --- | --- |
 | `members/{uid}` | `name`, `email`, `phone` (optional: `''` if not given), `createdAt` |
-| `projects/{id}` | `name` (1–80 characters), `description` (0–2000), `parentId` (the project it's a subproject of, or `null`), `status` (`active`, `completed`), `createdBy`, `createdAt` |
+| `projects/{id}` | `name` (1–80 characters), `description` (0–2000), `parentId` (the project it's a subproject of, or `null`), `status` (`active`, `completed`), `icon` (optional: one of the icons offered by **Change project icon**; without it the icon follows the project's state), `createdBy`, `createdAt` |
 | `tasks/{id}` | `projectId`, `parentId` (the task it's a subtask of, in the same project, or `null`), `title`, `description`, `status` (`todo`, `doing`, `done`), `assigneeId` (a uid or `null`), `dueDate` (optional: a `YYYY-MM-DD` day or `null`), `createdBy`, `createdAt` |
 | `comments/{id}` | `taskId`, `authorId`, `text`, `createdAt` |
-| `sidePanes/{uid}` | `pinned` (up to 5 project ids shown in that member's side pane), `seen` (every project id the list has already considered). Only the member can read or write it. |
+| `sidePanes/{uid}` | `pinned` (up to 20 project ids shown in that member's side pane, under Quick Access), `seen` (every project id the list has already considered). Only the member can read or write it. |
 | `chatRooms/{id}` | `name` (1–60 characters), `description` (0–280), `createdBy`, `createdAt`. Public chat rooms. |
 | `chatRooms/{id}/messages/{id}` | `senderId`, `text` (1–2000 characters), `createdAt` |
 | `admins/{uid}` | No fields needed. Added in the console only. |
@@ -182,7 +182,7 @@ A **project** is a collection of tasks. A project can have **subprojects**, whic
 
 Every **task** belongs to a project. A task can have **subtasks**, which are tasks too and can have their own subtasks. A task can be moved under another task in the same project, or back to the top. Anyone can add tasks and subtasks and take one nobody holds. A task can be edited by whoever holds it and by whoever created it, the task above it, or its project. Deleting it is limited to those creators and admins, because everything under it goes too.
 
-On wide screens, the side pane lists up to 5 of your projects. New projects are added to it automatically while it has room, and each project's page has a button to add it or remove it. The list is per member and follows you across devices.
+On wide screens, the side pane lists up to 20 of your projects under **Quick Access**. New projects are added to it automatically while it has room, and each project's page has a button to add it or remove it. The list is per member and follows you across devices.
 
 ### Community chat
 

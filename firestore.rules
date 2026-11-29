@@ -119,11 +119,18 @@ service cloud.firestore {
     function projectExists(id) {
       return id is string && exists(/databases/$(database)/documents/projects/$(id));
     }
+    // icon is optional: one of the icons in PROJECT_ICONS (src/lib/project-look.js). Without it,
+    // the app picks one from the project's state.
     function validProject() {
-      return hasExactly(['name', 'description', 'parentId', 'status', 'createdBy', 'createdAt'])
+      return incoming().keys().hasAll(['name', 'description', 'parentId', 'status', 'createdBy', 'createdAt'])
+        && incoming().keys().hasOnly(['name', 'description', 'parentId', 'status', 'createdBy', 'createdAt', 'icon'])
         && isText(incoming().name, 1, 80)
         && isText(incoming().description, 0, 2000)
-        && incoming().status in ['active', 'completed'];
+        && incoming().status in ['active', 'completed']
+        && (!('icon' in incoming()) || incoming().icon in [
+          'clipboard', 'box', 'layers', 'archive', 'heart', 'leaf', 'home', 'book',
+          'star', 'flag', 'wrench', 'gift', 'people', 'food', 'megaphone', 'calendar'
+        ]);
     }
     // A subproject can only be open while the project above it is.
     function parentAllowsOpen() {
@@ -337,13 +344,13 @@ service cloud.firestore {
     }
 
     // ---- sidePanes/{uid} ----
-    // Each member's own list of up to 5 projects shown in the side pane, and every project
+    // Each member's own list of up to 20 projects shown in the side pane (Quick Access), and every project
     // the list has already considered (so new projects are only added automatically once).
     match /sidePanes/{ownerId} {
       allow read, delete: if active() && ownerId == uid();
       allow create, update: if active() && ownerId == uid()
         && hasExactly(['pinned', 'seen'])
-        && incoming().pinned is list && incoming().pinned.size() <= 5
+        && incoming().pinned is list && incoming().pinned.size() <= 20
         && incoming().seen is list;
     }
 

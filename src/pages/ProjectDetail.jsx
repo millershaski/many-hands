@@ -16,11 +16,11 @@ import {
 import { projectPath } from '../lib/paths.js';
 import { isPinned, togglePin } from '../lib/side-pane.js';
 import { TASK_FILTERS, emptyTaskText, filterTaskRows } from '../lib/task-list.js';
-import { deleteProject, saveSidePane, updateProject } from '../lib/api.js';
+import { deleteProject, saveSidePane, setProjectIcon, updateProject } from '../lib/api.js';
+import { PROJECT_ICONS, projectLook } from '../lib/project-look.js';
 import { ProjectCard, TaskRow } from '../components/cards.jsx';
-import { ActionsMenu, Avatar, ConfirmRow, ErrorNote, HealthBadge, Icons, StatusBadge } from '../components/ui.jsx';
+import { ActionsMenu, ConfirmRow, ErrorNote, HealthBadge, Icons, InlineField, Modal, PROJECT_ICON, StatusBadge } from '../components/ui.jsx';
 
-const scrollTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 function HealthRing({ assigned, total }) {
@@ -42,6 +42,55 @@ function HealthRing({ assigned, total }) {
   );
 }
 
+// "Change project icon": picking one saves it and closes. Automatic goes back to the icon that
+// follows the project's state.
+function IconPicker({ project, healthLabel, onClose }) {
+  const { busy, error, run } = useAction();
+  const look = projectLook({ ...project, icon: null }, healthLabel);
+  const Auto = PROJECT_ICON[look.icon];
+  const pick = (icon) => run(async () => {
+    await setProjectIcon(project.id, icon);
+    onClose();
+  });
+  return (
+    <Modal title="Change project icon" onClose={onClose}>
+      <div className="form icon-picker">
+        <div className="icon-grid" role="group" aria-label="Project icon">
+          <button
+            type="button"
+            className={`icon-choice${project.icon ? '' : ' is-on'}`}
+            aria-pressed={!project.icon}
+            aria-label="Automatic"
+            title="Automatic: follows how the project is doing"
+            disabled={busy}
+            onClick={() => pick(null)}
+          >
+            <Auto />
+          </button>
+          {PROJECT_ICONS.map(({ key, label }) => {
+            const Icon = PROJECT_ICON[key];
+            return (
+              <button
+                key={key}
+                type="button"
+                className={`icon-choice${project.icon === key ? ' is-on' : ''}`}
+                aria-pressed={project.icon === key}
+                aria-label={label}
+                title={label}
+                disabled={busy}
+                onClick={() => pick(key)}
+              >
+                <Icon />
+              </button>
+            );
+          })}
+        </div>
+        <ErrorNote>{error}</ErrorNote>
+      </div>
+    </Modal>
+  );
+}
+
 // Keyed by project, so moving to another project (a subproject, say) starts fresh: an open delete
 // confirmation or an error message never carries over to a different project.
 export default function ProjectDetail() {
@@ -54,6 +103,9 @@ function ProjectPage({ projectId }) {
   const { projects, projectById, tasks: allTasks, topTasksOf, subprojectsOf, nameOf, sidePane } = useData();
   const navigate = useNavigate();
   const [confirming, setConfirming] = useState(false);
+  // Edit mode: the lock is opened, and the name and description can be changed in place.
+  const [editing, setEditing] = useState(false);
+  const [pickingIcon, setPickingIcon] = useState(false);
   const [filter, setFilter] = useState('all');
   const { busy, error, setError, run } = useAction();
 
@@ -81,7 +133,6 @@ function ProjectPage({ projectId }) {
   const canManage = canManageProject(project, { uid: user.uid, isAdmin });
   const completed = project.status === 'completed';
   const pinned = isPinned(sidePane, project.id);
-  const creatorName = nameOf(project.createdBy);
   const started = groups.doing.length + groups.done.length;
 
   // Everything that disappears along with the project.
@@ -115,6 +166,7 @@ function ProjectPage({ projectId }) {
         {completed ? 'Reopen' : 'Mark complete'}
       </button>
       <Link to={`${projectPath(project.id)}/edit`} className="menu-item">Edit</Link>
+      <button type="button" className="menu-item" onClick={() => setPickingIcon(true)}>Change project icon</button>
       <button type="button" className="menu-item danger" onClick={() => setConfirming(true)}>Delete</button>
     </>
   );
@@ -124,8 +176,22 @@ function ProjectPage({ projectId }) {
       <div className="detail-bar">
         <Link to={back} className="icon-btn" aria-label={`Back to ${parent ? parent.name : 'projects'}`}><Icons.arrowLeft /></Link>
         <span className="detail-bar-title">{parent ? parent.name : 'Projects'}</span>
-        {/* The side pane button only applies on wide screens, so phones only get the menu when there's more in it. */}
-        <ActionsMenu label="Project actions" className={canManage ? '' : 'pin-only'}>
+        {canManage && (
+          <button
+            type="button"
+            className={`icon-btn lock-btn${editing ? ' is-open' : ''}`}
+            aria-pressed={editing}
+            aria-label={editing ? 'Done editing' : 'Edit name and description'}
+            title={editing ? 'Done editing (changes save as you leave each box)' : 'Edit name and description'}
+            onClick={() => setEditing(!editing)}
+          >
+            {editing ? <Icons.unlock /> : <Icons.lock width="20" height="20" />}
+          </button>
+        )}
+        <ActionsMenu label="Project actions">
+          <Link to={isCreator ? '/me' : `/members/${project.createdBy}`} className="menu-item menu-info">
+            Created by {isCreator ? 'you' : nameOf(project.createdBy)}
+          </Link>
           <button type="button" className="menu-item pin-toggle" onClick={togglePane} disabled={busy} aria-pressed={pinned}>
             {pinned ? 'Remove from side pane' : 'Add to side pane'}
           </button>
@@ -142,27 +208,31 @@ function ProjectPage({ projectId }) {
             ))}
           </nav>
         )}
-        <h1 className="display-sm">{project.name.replace(/[.!?]$/, '')}.</h1>
-        {project.description && <p className="lede preline">{project.description}</p>}
-        <div className="meta-row">
-          <StatusBadge status={project.status} />
-          <Link to={isCreator ? '/me' : `/members/${project.createdBy}`} className="owner-link">
-            <Avatar id={project.createdBy} name={creatorName} size={28} />
-            Started by {isCreator ? 'you' : creatorName}
-          </Link>
-          {isAdmin && !isCreator && <span className="admin-note"><Icons.admin width="16" height="16" />You can manage this as an admin.</span>}
-        </div>
+        {editing && canManage ? (
+          <div className="edit-fields">
+            <h1 className="sr-only">{project.name}</h1>
+            <InlineField label="Project name" className="field title-field" value={project.name} required maxLength={80} autoFocus onSave={(name) => run(() => updateProject(project.id, { name }))} />
+            <InlineField label="Project description" multiline value={project.description || ''} maxLength={2000} placeholder="What's this about? Where?" onSave={(description) => run(() => updateProject(project.id, { description }))} />
+          </div>
+        ) : (
+          <>
+            <h1 className="display-sm">{project.name.replace(/[.!?]$/, '')}.</h1>
+            {project.description && <p className="lede preline">{project.description}</p>}
+          </>
+        )}
+        {(completed || (isAdmin && !isCreator)) && (
+          <div className="meta-row">
+            {/* Only a finished project is marked; active is the normal state. */}
+            {completed && <StatusBadge status="completed" />}
+            {isAdmin && !isCreator && <span className="admin-note"><Icons.admin width="16" height="16" />You can manage this as an admin.</span>}
+          </div>
+        )}
         <div className="project-actions">
           <Link to={`${projectPath(project.id)}/tasks/new`} className="pill pill-square"><Icons.plus />Add a task</Link>
           {canAddSubproject(project) && (
             <Link to={`${projectPath(project.id)}/subprojects/new`} className="pill pill-square pill-outline"><Icons.layers />Add a subproject</Link>
           )}
         </div>
-        {groups.unclaimed.length > 0 && (
-          <button type="button" className="jump-row" onClick={() => scrollTo('project-tasks')}>
-            See what still needs someone<Icons.chevronDown />
-          </button>
-        )}
         {confirming && (
           <ConfirmRow question={deleteQuestion()} busy={busy} onConfirm={doDelete} onCancel={() => setConfirming(false)} />
         )}
@@ -192,18 +262,15 @@ function ProjectPage({ projectId }) {
         <section aria-labelledby="h-subprojects" className="detail-section">
           <div className="list-head">
             <h2 id="h-subprojects" className="list-heading">Subprojects</h2>
-            <span className="muted-sm">{doneSubprojects} of {subprojects.length} completed</span>
+            <span className="muted-sm" title="All subprojects need to be completed before this project can be">{doneSubprojects} of {subprojects.length} completed</span>
           </div>
-          {!completed && doneSubprojects < subprojects.length && (
-            <p className="muted-sm">They all need to be completed before this project can be.</p>
-          )}
           <div className="project-list">
             {subprojects.map((p) => <ProjectCard key={p.id} project={p} />)}
           </div>
         </section>
       )}
 
-      <section id="project-tasks" aria-labelledby="h-project-tasks" className="detail-section project-tasks">
+      <section aria-labelledby="h-project-tasks" className="detail-section">
         <div className="list-head">
           <h2 id="h-project-tasks" className="list-heading">Tasks</h2>
           <div className="tabs" role="group" aria-label="Show">
@@ -224,6 +291,7 @@ function ProjectPage({ projectId }) {
         )}
       </section>
 
+      {pickingIcon && canManage && <IconPicker project={project} healthLabel={health.label} onClose={() => setPickingIcon(false)} />}
       <Outlet />
     </div>
   );

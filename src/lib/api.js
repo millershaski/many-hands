@@ -2,6 +2,7 @@ import {
   addDoc,
   collection,
   deleteDoc,
+  deleteField,
   doc,
   serverTimestamp,
   setDoc,
@@ -45,6 +46,12 @@ export async function createProject(uid, { name, description, parentId }) {
 export async function updateProject(id, patch) {
   requireOnline();
   await updateDoc(doc(db, 'projects', id), patch);
+}
+
+// icon is one of PROJECT_ICONS (project-look.js), or null to go back to the automatic icon.
+export async function setProjectIcon(id, icon) {
+  requireOnline();
+  await updateDoc(doc(db, 'projects', id), { icon: icon || deleteField() });
 }
 
 // Its subprojects, tasks and subtasks disappear from the app along with it (see hierarchy.js).

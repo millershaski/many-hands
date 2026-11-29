@@ -4,28 +4,33 @@ import { SIDE_PANE_MAX, isPinned, pinnedProjects, syncSidePane, togglePin } from
 
 const projects = (...ids) => ids.map((id) => ({ id, name: id }));
 const names = (list) => list.map((p) => p.id);
+// Project ids p1, p2, … pN.
+const many = (n) => Array.from({ length: n }, (_, i) => `p${i + 1}`);
+const full = () => ({ pinned: many(20), seen: many(20) });
 
-test('the side pane holds up to 5 projects', () => {
-  assert.equal(SIDE_PANE_MAX, 5);
+test('Quick Access holds up to 20 projects', () => {
+  assert.equal(SIDE_PANE_MAX, 20);
 });
 
 // ---- adding new projects automatically ----
-test('the first time, the oldest projects fill the side pane, up to 5', () => {
-  const synced = syncSidePane(null, projects('a', 'b', 'c', 'd', 'e', 'f', 'g'));
-  assert.deepEqual(synced.pinned, ['a', 'b', 'c', 'd', 'e']);
-  assert.deepEqual(synced.seen, ['a', 'b', 'c', 'd', 'e', 'f', 'g']);
+test('the first time, the oldest projects fill Quick Access, up to 20', () => {
+  const synced = syncSidePane(null, projects(...many(23)));
+  assert.deepEqual(synced.pinned, many(20));
+  assert.deepEqual(synced.seen, many(23));
   assert.equal(synced.changed, true);
+});
+test('fewer than 20 projects all go in', () => {
+  assert.deepEqual(syncSidePane(null, projects('a', 'b', 'c', 'd', 'e', 'f', 'g')).pinned, ['a', 'b', 'c', 'd', 'e', 'f', 'g']);
 });
 test('a new project is added while there is room', () => {
   const synced = syncSidePane({ pinned: ['a'], seen: ['a'] }, projects('a', 'b'));
   assert.deepEqual(synced.pinned, ['a', 'b']);
   assert.equal(synced.changed, true);
 });
-test('a new project is not added once the side pane has 5', () => {
-  const saved = { pinned: ['a', 'b', 'c', 'd', 'e'], seen: ['a', 'b', 'c', 'd', 'e'] };
-  const synced = syncSidePane(saved, projects('a', 'b', 'c', 'd', 'e', 'f'));
-  assert.deepEqual(synced.pinned, ['a', 'b', 'c', 'd', 'e']);
-  assert.deepEqual(synced.seen, ['a', 'b', 'c', 'd', 'e', 'f']);
+test('a new project is not added once Quick Access has 20', () => {
+  const synced = syncSidePane(full(), projects(...many(21)));
+  assert.deepEqual(synced.pinned, many(20));
+  assert.deepEqual(synced.seen, many(21));
 });
 test('a project only gets added automatically once, so a removed one stays removed', () => {
   const synced = syncSidePane({ pinned: [], seen: ['a'] }, projects('a'));
@@ -36,10 +41,10 @@ test('a project that was skipped while full is not added later when a place free
   const saved = { pinned: ['a', 'b', 'c', 'd'], seen: ['a', 'b', 'c', 'd', 'e', 'f'] };
   assert.deepEqual(syncSidePane(saved, projects('a', 'b', 'c', 'd', 'e', 'f')).pinned, ['a', 'b', 'c', 'd']);
 });
-test('a deleted project leaves the side pane, freeing its place for the next new project', () => {
-  const saved = { pinned: ['a', 'b', 'c', 'd', 'e'], seen: ['a', 'b', 'c', 'd', 'e'] };
-  const synced = syncSidePane(saved, projects('a', 'c', 'd', 'e', 'new'));
-  assert.deepEqual(synced.pinned, ['a', 'c', 'd', 'e', 'new']);
+test('a deleted project leaves Quick Access, freeing its place for the next new project', () => {
+  const left = many(20).filter((id) => id !== 'p2');
+  const synced = syncSidePane(full(), projects(...left, 'new'));
+  assert.deepEqual(synced.pinned, [...left, 'new']);
 });
 test('nothing to save when nothing changed', () => {
   const saved = { pinned: ['a'], seen: ['a'] };
@@ -77,11 +82,11 @@ test('adding a project puts it at the end of the side pane', () => {
 test('adding a project also marks it as seen, so it is never added twice', () => {
   assert.deepEqual(togglePin(null, 'a'), { next: { pinned: ['a'], seen: ['a'] } });
 });
-test('a sixth project cannot be added', () => {
-  const full = { pinned: ['a', 'b', 'c', 'd', 'e'], seen: ['a', 'b', 'c', 'd', 'e', 'f'] };
-  assert.deepEqual(togglePin(full, 'f'), { error: 'The side pane already has 5 projects. Remove one first.' });
+test('a 20th project can be added, but not a 21st', () => {
+  const nineteen = { pinned: many(19), seen: many(19) };
+  assert.deepEqual(togglePin(nineteen, 'p20').next.pinned, many(20));
+  assert.deepEqual(togglePin(full(), 'p21'), { error: 'Quick Access already has 20 projects. Remove one first.' });
 });
-test('a full side pane can still have a project removed', () => {
-  const full = { pinned: ['a', 'b', 'c', 'd', 'e'], seen: ['a', 'b', 'c', 'd', 'e'] };
-  assert.deepEqual(togglePin(full, 'c').next.pinned, ['a', 'b', 'd', 'e']);
+test('a full Quick Access can still have a project removed', () => {
+  assert.deepEqual(togglePin(full(), 'p3').next.pinned, many(20).filter((id) => id !== 'p3'));
 });

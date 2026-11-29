@@ -49,7 +49,7 @@ export default function Layout() {
           })}
         </nav>
         <nav aria-labelledby="side-projects-head" className="side-projects">
-          <span id="side-projects-head" className="side-projects-head">Your projects</span>
+          <span id="side-projects-head" className="side-projects-head">Quick Access</span>
           {sidePaneProjects.map((p) => (
             <NavLink key={p.id} to={projectPath(p.id)} className="side-project">{p.name}</NavLink>
           ))}

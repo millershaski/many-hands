@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { formatDue, isOverdue } from '../lib/dates.js';
+import { inlineSaveValue } from '../lib/forms.js';
 import { PROJECT_STATUS } from '../lib/hierarchy.js';
 import { PHONE_PATTERN, PHONE_PLACEHOLDER, formatPhone } from '../lib/phone.js';
 
@@ -38,7 +39,6 @@ export const Icons = {
   plus: (p) => (<svg width="22" height="22" strokeWidth="2.2" {...svgProps} {...p}><path d="M12 5v14M5 12h14" /></svg>),
   search: (p) => (<svg width="20" height="20" strokeWidth="2" {...svgProps} {...p}><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4.2-4.2" /></svg>),
   arrowLeft: (p) => (<svg width="22" height="22" strokeWidth="2" {...svgProps} {...p}><path d="M19 12H5M11 6l-6 6 6 6" /></svg>),
-  chevronDown: (p) => (<svg width="16" height="16" strokeWidth="2.2" {...svgProps} {...p}><path d="M6 9l6 6 6-6" /></svg>),
   more: (p) => (<svg width="22" height="22" strokeWidth="2.6" {...svgProps} {...p}><path d="M12 5.5v.01M12 12v.01M12 18.5v.01" /></svg>),
   box: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><path d="M21 8l-9-5-9 5v8l9 5 9-5z" /><path d="M3 8l9 5 9-5M12 13v8" /></svg>),
   checkCircle: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><circle cx="12" cy="12" r="9" /><path d="M8 12.5l2.5 2.5L16 9.5" /></svg>),
@@ -48,9 +48,30 @@ export const Icons = {
   shield: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z" /><path d="M9 12l2 2 4-4" /></svg>),
   user: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>),
   userPlus: (p) => (<svg width="22" height="22" strokeWidth="1.8" {...svgProps} {...p}><circle cx="10" cy="8" r="4" /><path d="M3 21c1.4-3.8 4-5.8 7-5.8 1.6 0 3 .5 4.2 1.4M19 14v6M16 17h6" /></svg>),
+  unlock: (p) => (<svg width="20" height="20" strokeWidth="2" {...svgProps} {...p}><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 7.5-2" /></svg>),
+  heart: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>),
+  leaf: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><path d="M5 19c0-8 5-14 15-14 0 10-6 15-14 15" /><path d="M5 19c3-4 6-6 10-8" /></svg>),
+  book: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z" /><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5" /></svg>),
+  star: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" /></svg>),
+  flag: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><path d="M5 21V4M5 4h11l-2 4 2 4H5" /></svg>),
+  wrench: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><path d="M14.5 6.5a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3l7.5-7.5a4 4 0 0 0-2-2z" /><path d="M14.5 6.5L17 4" /></svg>),
+  gift: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><rect x="3" y="8" width="18" height="4" rx="1" /><path d="M5 12v8h14v-8M12 8v12M12 8S10.5 4 8.5 4a2 2 0 0 0 0 4M12 8s1.5-4 3.5-4a2 2 0 0 1 0 4" /></svg>),
+  people: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c1-3.5 3.6-5.5 6.5-5.5s5.5 2 6.5 5.5" /><circle cx="17" cy="9" r="2.5" /><path d="M16.5 14.6c2.4.3 4.2 2 5 5.4" /></svg>),
+  food: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2 1-3 4-3 7h3" /></svg>),
+  megaphone: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><path d="M3 11v2a1 1 0 0 0 1 1h3l9 5V5L7 10H4a1 1 0 0 0-1 1z" /><path d="M7 14l1.5 5M19 9.5a3 3 0 0 1 0 5" /></svg>),
   lock: (p) => (<svg width="14" height="14" strokeWidth="2" {...svgProps} {...p}><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>),
   admin: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z" /><path d="M9 12l2 2 4-4" /></svg>),
   offline: (p) => (<svg width="16" height="16" strokeWidth="2" {...svgProps} {...p}><path d="M3 3l18 18" /><path d="M8.5 16.5a5 5 0 0 1 7 0" /><path d="M5 12.5a10 10 0 0 1 5-2.7" /><path d="M19 12.5a10 10 0 0 0-3-2" /><circle cx="12" cy="20" r="0.5" /></svg>),
+};
+
+// The drawing for each project icon key (see PROJECT_ICONS in project-look.js), plus the
+// automatic check for a completed project.
+export const PROJECT_ICON = {
+  clipboard: Icons.clipboard, box: Icons.box, layers: Icons.layers, archive: Icons.archive,
+  heart: Icons.heart, leaf: Icons.leaf, home: Icons.home, book: Icons.book,
+  star: Icons.star, flag: Icons.flag, wrench: Icons.wrench, gift: Icons.gift,
+  people: Icons.people, food: Icons.food, megaphone: Icons.megaphone, calendar: Icons.calendar,
+  check: Icons.checkCircle,
 };
 
 export function Logo({ size = 26 }) {
@@ -239,6 +260,36 @@ export function Segmented({ label, name, options, value, onChange, disabled }) {
       </div>
     </div>
   );
+}
+
+// Edit in place: saves when you leave the field (see inlineSaveValue in forms.js).
+// A required field left empty goes back to its value.
+export function InlineField({ value, label, onSave, multiline = false, required = false, className = 'field', ...props }) {
+  const [draft, setDraft] = useState(value);
+  const [focused, setFocused] = useState(false);
+  useEffect(() => {
+    if (!focused) setDraft(value);
+  }, [value, focused]);
+
+  const commit = () => {
+    setFocused(false);
+    const next = inlineSaveValue(draft, value, required);
+    if (next !== null) onSave(next);
+    else setDraft(value);
+  };
+
+  const shared = {
+    'aria-label': label,
+    className,
+    value: draft,
+    onChange: (e) => setDraft(e.target.value),
+    onFocus: () => setFocused(true),
+    onBlur: commit,
+    ...props,
+  };
+  return multiline
+    ? <textarea rows={4} {...shared} />
+    : <input type="text" {...shared} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />;
 }
 
 // A round "⋮" button that opens a short list of actions (menu-item buttons and links).

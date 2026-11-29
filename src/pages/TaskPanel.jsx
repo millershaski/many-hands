@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, Outlet, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../lib/auth.jsx';
 import { useComments, useData } from '../lib/data.jsx';
@@ -7,7 +7,7 @@ import { addComment, deleteComment, deleteTask, updateComment, updateTask } from
 import { canDeleteTask, canEditTask, descendantIds } from '../lib/hierarchy.js';
 import { projectPath, taskPath } from '../lib/paths.js';
 import { HeldTaskCard, OpenTaskCard, TakeButton } from '../components/cards.jsx';
-import { Avatar, ConfirmRow, DueBadge, ErrorNote, LockNote, Modal, StatusBadge, StatusSelect, firstName, formatWhen } from '../components/ui.jsx';
+import { Avatar, ConfirmRow, DueBadge, ErrorNote, InlineField, LockNote, Modal, StatusBadge, StatusSelect, firstName, formatWhen } from '../components/ui.jsx';
 
 function Comment({ comment }) {
   const { user } = useAuth();
@@ -97,35 +97,6 @@ function Comments({ taskId }) {
       <ErrorNote>{error}</ErrorNote>
     </section>
   );
-}
-
-// Saves on blur. An empty value is reverted when the field is required.
-function InlineField({ value, label, onSave, multiline = false, required = false, className = 'field', ...props }) {
-  const [draft, setDraft] = useState(value);
-  const [focused, setFocused] = useState(false);
-  useEffect(() => {
-    if (!focused) setDraft(value);
-  }, [value, focused]);
-
-  const commit = () => {
-    setFocused(false);
-    const next = draft.trim();
-    if (required && !next) setDraft(value);
-    else if (next !== value) onSave(next);
-  };
-
-  const shared = {
-    'aria-label': label,
-    className,
-    value: draft,
-    onChange: (e) => setDraft(e.target.value),
-    onFocus: () => setFocused(true),
-    onBlur: commit,
-    ...props,
-  };
-  return multiline
-    ? <textarea rows={4} {...shared} />
-    : <input type="text" {...shared} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />;
 }
 
 // Keyed by task, so moving between a task and its subtasks starts fresh: an open delete

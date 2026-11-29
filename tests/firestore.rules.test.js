@@ -222,6 +222,28 @@ test('a subproject cannot be reopened while its parent is completed, but can onc
   await assertSucceeds(updateDoc(doc(db, 'projects/proj1'), { status: 'active' }));
   await assertSucceeds(updateDoc(doc(db, 'projects/sub'), { status: 'active' }));
 });
+test('the creator can pick a project icon from the list, change it, and go back to automatic', async () => {
+  const db = asUser('pam');
+  await assertSucceeds(updateDoc(doc(db, 'projects/proj1'), { icon: 'heart' }));
+  await assertSucceeds(updateDoc(doc(db, 'projects/proj1'), { icon: 'calendar' }));
+  await assertSucceeds(updateDoc(doc(db, 'projects/proj1'), { icon: deleteField() }));
+});
+test('an admin can change a project icon; other members cannot', async () => {
+  await assertSucceeds(updateDoc(doc(asUser('root'), 'projects/proj1'), { icon: 'star' }));
+  await assertFails(updateDoc(doc(asUser('bob'), 'projects/proj1'), { icon: 'leaf' }));
+});
+test('a project icon has to be one from the list', async () => {
+  const db = asUser('pam');
+  await assertFails(updateDoc(doc(db, 'projects/proj1'), { icon: 'rocket' }));
+  await assertFails(updateDoc(doc(db, 'projects/proj1'), { icon: 'check' }));
+  await assertFails(updateDoc(doc(db, 'projects/proj1'), { icon: null }));
+  await assertFails(updateDoc(doc(db, 'projects/proj1'), { icon: 3 }));
+});
+test('a new project can start with an icon from the list, or none', async () => {
+  await assertSucceeds(setDoc(doc(asUser('bob'), 'projects/new1'), project('bob', { icon: 'gift' })));
+  await assertSucceeds(setDoc(doc(asUser('bob'), 'projects/new2'), project('bob')));
+  await assertFails(setDoc(doc(asUser('bob'), 'projects/new3'), project('bob', { icon: 'rocket' })));
+});
 test('the creator or an admin can delete a project; other members cannot', async () => {
   await assertFails(deleteDoc(doc(asUser('bob'), 'projects/proj1')));
   await assertSucceeds(deleteDoc(doc(asUser('pam'), 'projects/proj1')));
@@ -568,10 +590,11 @@ test('nobody can read or change someone else\'s side pane', async () => {
   await assertFails(deleteDoc(doc(asUser('root'), 'sidePanes/bob')));
   await assertFails(getDoc(doc(signedOut(), 'sidePanes/bob')));
 });
-test('a side pane holds at most 5 projects', async () => {
+test('a side pane holds at most 20 projects', async () => {
   const db = asUser('bob');
-  await assertSucceeds(setDoc(doc(db, 'sidePanes/bob'), { pinned: ['a', 'b', 'c', 'd', 'e'], seen: ['a', 'b', 'c', 'd', 'e', 'f'] }));
-  await assertFails(setDoc(doc(db, 'sidePanes/bob'), { pinned: ['a', 'b', 'c', 'd', 'e', 'f'], seen: [] }));
+  const ids = (n) => Array.from({ length: n }, (_, i) => `p${i + 1}`);
+  await assertSucceeds(setDoc(doc(db, 'sidePanes/bob'), { pinned: ids(20), seen: ids(25) }));
+  await assertFails(setDoc(doc(db, 'sidePanes/bob'), { pinned: ids(21), seen: [] }));
 });
 test('side pane validation: both lists, and nothing else', async () => {
   const db = asUser('bob');

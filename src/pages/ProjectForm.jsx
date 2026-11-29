@@ -71,11 +71,11 @@ export default function ProjectForm({ mode = 'new' }) {
   };
 
   const subtitle = isEdit ? 'Rename it, or change what it is about.'
-    : parent ? `A part of “${parent.name}” that has to be completed before it can be.`
+    : parent ? null
     : 'A collection of tasks the group can pitch in on.';
 
   return (
-    <Modal title={title} onClose={requestClose}>
+    <Modal title={title} hideTitle onClose={requestClose}>
       <FormHead title={`${title}.`} subtitle={subtitle} />
       {discarding && (
         <div className="form">
@@ -96,12 +96,6 @@ export default function ProjectForm({ mode = 'new' }) {
         <label className="lbl">Description
           <textarea className="field" rows={4} maxLength={2000} placeholder="What's this about? Where?" value={description} onChange={(e) => setDescription(e.target.value)} />
         </label>
-        {!isEdit && (
-          <p className="note-box">
-            Anyone can add tasks to it. You, or an admin, can rename, complete or delete it,
-            and edit any task in it.
-          </p>
-        )}
         <ErrorNote>{error}</ErrorNote>
         <button type="submit" className="pill pill-lg" disabled={busy}>
           {busy ? 'Saving…' : isEdit ? 'Save changes' : `Create ${parent ? 'subproject' : 'project'}`}

@@ -1,7 +1,7 @@
-// Each member's own list of up to 5 projects in the side pane, saved in sidePanes/{uid}
+// Each member's own list of up to 20 projects in the side pane (Quick Access), saved in sidePanes/{uid}
 // as { pinned, seen }. pinned is the list shown, in order. seen holds every project the list has
 // already considered, so a project is only ever added automatically once: when it's new to you.
-export const SIDE_PANE_MAX = 5;
+export const SIDE_PANE_MAX = 20;
 
 const ids = (list) => (Array.isArray(list) ? list.filter((id) => typeof id === 'string') : []);
 const sameList = (a, b) => a.length === b.length && a.every((value, i) => value === b[i]);
@@ -42,7 +42,7 @@ export function togglePin(saved, projectId) {
     return { next: { pinned: pinned.filter((id) => id !== projectId), seen: nextSeen } };
   }
   if (pinned.length >= SIDE_PANE_MAX) {
-    return { error: `The side pane already has ${SIDE_PANE_MAX} projects. Remove one first.` };
+    return { error: `Quick Access already has ${SIDE_PANE_MAX} projects. Remove one first.` };
   }
   return { next: { pinned: [...pinned, projectId], seen: nextSeen } };
 }

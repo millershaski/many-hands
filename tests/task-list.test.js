@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TASK_FILTERS, canCheckOff, emptyTaskText, filterTaskRows, statusWhenChecked } from '../src/lib/task-list.js';
-import { projectCountLabel, projectLook } from '../src/lib/project-look.js';
+import { PROJECT_ICONS, isProjectIcon, projectCountLabel, projectLook } from '../src/lib/project-look.js';
 
 const row = (id, status, depth = 0) => ({ item: { id, status }, depth });
 const rows = [row('a', 'todo'), row('a1', 'done', 1), row('a1x', 'doing', 2), row('b', 'done')];
@@ -62,8 +62,32 @@ test('an active project\'s tile matches its health badge', () => {
 test('an unknown health label falls back to Orphaned', () => {
   assert.deepEqual(projectLook({ status: 'active' }, 'Mystery'), { tone: 'orphan', icon: 'archive' });
 });
+test("a picked icon replaces the automatic one, and the color still follows the project's state", () => {
+  assert.deepEqual(projectLook({ status: 'active', icon: 'heart' }, 'At risk'), { tone: 'risk', icon: 'heart' });
+  assert.deepEqual(projectLook({ status: 'active', icon: 'leaf' }, 'Covered'), { tone: 'covered', icon: 'leaf' });
+  assert.deepEqual(projectLook({ status: 'completed', icon: 'star' }, 'At risk'), { tone: 'covered', icon: 'star' });
+});
+test('an unknown or missing icon falls back to the automatic one', () => {
+  assert.deepEqual(projectLook({ status: 'active', icon: 'rocket' }, 'Thin'), { tone: 'thin', icon: 'layers' });
+  assert.deepEqual(projectLook({ status: 'active', icon: null }, 'Thin'), { tone: 'thin', icon: 'layers' });
+});
+test('there are 16 icons to pick from, each with a name and a unique key', () => {
+  assert.equal(PROJECT_ICONS.length, 16);
+  assert.equal(new Set(PROJECT_ICONS.map((i) => i.key)).size, 16);
+  for (const icon of PROJECT_ICONS) assert.ok(icon.label, icon.key);
+  assert.equal(isProjectIcon('heart'), true);
+  assert.equal(isProjectIcon('check'), false);
+  assert.equal(isProjectIcon(undefined), false);
+});
 test('the project count reads naturally', () => {
   assert.equal(projectCountLabel(0), '0 projects');
   assert.equal(projectCountLabel(1), '1 project');
   assert.equal(projectCountLabel(5), '5 projects');
+});
+test('the database rules accept exactly the icons the picker offers', async () => {
+  const { readFileSync } = await import('node:fs');
+  const rules = readFileSync('firestore.rules', 'utf8');
+  const list = rules.match(/incoming\(\)\.icon in \[([^\]]*)\]/)[1];
+  const allowed = [...list.matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  assert.deepEqual(allowed, PROJECT_ICONS.map((i) => i.key));
 });

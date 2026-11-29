@@ -8,3 +8,11 @@ export function hasUnsavedChanges(initial = {}, current = {}) {
   const keys = new Set([...Object.keys(initial), ...Object.keys(current)]);
   return [...keys].some((key) => normalize(initial[key]) !== normalize(current[key]));
 }
+
+// What an edit-in-place field saves when you leave it: the trimmed text, or nothing (null)
+// when it didn't change. A required field left empty saves nothing and goes back to its value.
+export function inlineSaveValue(draft = '', value = '', required = false) {
+  const next = draft.trim();
+  if (required && !next) return null;
+  return next === (value || '') ? null : next;
+}
