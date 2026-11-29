@@ -40,7 +40,6 @@
   --sidebar-w: 232px;
 
   /* ---- Radii ---- */
-  --radius-bar: 3px;
   --radius-sm: 12px;
   --radius-md: 16px;
   --radius-lg: 20px;
@@ -112,7 +111,6 @@
   --open-fg: #284d8c;
   --open-bg: #e6eefa;
   --todo-bg: #ececf0;
-  --bar-thin: #c98a1b;
   --danger: #b42318;
   --danger-bg: #fdecea;
   --on-danger: #ffffff;
@@ -180,7 +178,6 @@
   --open-fg: #a5c4f7;
   --open-bg: #1b2b46;
   --todo-bg: #38383c;
-  --bar-thin: #e0a63a;
   --danger: #ff8a80;
   --danger-bg: #45191a;
   --on-danger: #2b0906;

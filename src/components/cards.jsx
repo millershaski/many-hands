@@ -7,8 +7,6 @@ import { takeTask } from '../lib/api.js';
 import { projectPath, taskPath } from '../lib/paths.js';
 import { DueBadge, ErrorNote, HealthBadge, LockNote, StatusBadge, firstName } from './ui.jsx';
 
-const BAR_COLOR = { Covered: 'var(--covered-fg)', Thin: 'var(--bar-thin)', 'At risk': 'var(--risk-fg)', Orphaned: 'var(--orphan-fg)' };
-
 export function TakeButton({ taskId }) {
   const { user } = useAuth();
   const { busy, error, run } = useAction();
@@ -80,13 +78,9 @@ export function HeldTaskCard({ task }) {
 const TASK_LABEL = { todo: 'To do', doing: 'Doing', done: 'Done' };
 
 export function ProjectCard({ project, selected, depth = 0 }) {
-  const { user } = useAuth();
-  const { topTasksOf, subprojectsOf, nameOf } = useData();
+  const { topTasksOf } = useData();
   // Like the project's own page: its main tasks. Whoever holds one is on its subtasks too.
   const health = taskHealth(topTasksOf(project.id));
-  const creator = project.createdBy === user.uid ? 'you' : nameOf(project.createdBy);
-  const percent = health.total ? (health.assigned / health.total) * 100 : 0;
-  const subprojects = subprojectsOf(project.id).length;
   return (
     <Link
       to={projectPath(project.id)}
@@ -95,21 +89,9 @@ export function ProjectCard({ project, selected, depth = 0 }) {
       style={depth ? { '--depth': depth } : undefined}
     >
       <div className="row-between">
-        <div className="stack-xs">
-          <h3>{project.name}</h3>
-          <span className="muted">
-            By {creator}
-            {subprojects > 0 && ` · ${subprojects} ${subprojects === 1 ? 'subproject' : 'subprojects'}`}
-          </span>
-        </div>
+        <h3>{project.name}</h3>
         {project.status === 'completed' ? <StatusBadge status="completed" /> : <HealthBadge label={health.label} />}
       </div>
-      <div className="bar" aria-hidden="true">
-        <div style={{ width: `${percent}%`, background: BAR_COLOR[health.label] }} />
-      </div>
-      <span className="muted">
-        {health.total ? `${health.assigned} of ${health.total} ${health.total === 1 ? 'task has' : 'tasks have'} someone` : 'No tasks yet'}
-      </span>
     </Link>
   );
 }
