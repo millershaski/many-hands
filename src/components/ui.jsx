@@ -1,9 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { formatDue, isOverdue } from '../lib/dates.js';
+import { PROJECT_STATUS } from '../lib/hierarchy.js';
 import { PHONE_PATTERN, PHONE_PLACEHOLDER, formatPhone } from '../lib/phone.js';
 
 export const TASK_STATUS = { todo: 'To do', doing: 'Doing', done: 'Done' };
-export const ISSUE_STATUS = { open: 'Open', in_progress: 'In progress', resolved: 'Resolved' };
 
 export const firstName = (name = '') => name.trim().split(/\s+/)[0];
 
@@ -31,7 +31,7 @@ const svgProps = {
 
 export const Icons = {
   home: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><path d="M3 11l9-7 9 7" /><path d="M5 10v10h14V10" /></svg>),
-  issues: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M8 9h8" /><path d="M8 13h8" /><path d="M8 17h5" /></svg>),
+  projects: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M8 9h8" /><path d="M8 13h8" /><path d="M8 17h5" /></svg>),
   calendar: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><rect x="3.5" y="5" width="17" height="15.5" rx="3" /><path d="M3.5 10h17" /><path d="M8 3v4" /><path d="M16 3v4" /></svg>),
   chevronLeft: (p) => (<svg width="16" height="16" strokeWidth="2.2" {...svgProps} {...p}><path d="M15 6l-6 6 6 6" /></svg>),
   chevron: (p) => (<svg width="16" height="16" strokeWidth="2.2" {...svgProps} {...p}><path d="M9 6l6 6-6 6" /></svg>),
@@ -91,11 +91,11 @@ export function HealthBadge({ label }) {
   );
 }
 
-const STATUS_TONE = { todo: 'todo', doing: 'open', done: 'covered', open: 'open', in_progress: 'thin', resolved: 'covered' };
+const STATUS_TONE = { todo: 'todo', doing: 'open', done: 'covered', active: 'open', completed: 'covered' };
 
 export function StatusBadge({ status }) {
   return (
-    <span className={`badge tone-${STATUS_TONE[status]}`}>{TASK_STATUS[status] || ISSUE_STATUS[status]}</span>
+    <span className={`badge tone-${STATUS_TONE[status]}`}>{TASK_STATUS[status] || PROJECT_STATUS[status]}</span>
   );
 }
 
@@ -115,7 +115,6 @@ export function StatusSelect({ value, onChange, disabled }) {
 }
 
 // The text says "Overdue", so the warning never depends on color alone.
-// Takes a task or an issue.
 export function DueBadge({ item }) {
   if (!item.dueDate) return null;
   const when = formatDue(item.dueDate);
@@ -259,7 +258,15 @@ export function Modal({ title, variant = 'form', closeLabel = 'Cancel', onClose,
   useEffect(() => {
     const dialog = ref.current;
     unmounting.current = false;
-    if (!dialog.open) dialog.showModal();
+    if (!dialog.open) {
+      dialog.showModal();
+      // On a fresh load of a nested address (a task's edit form, say), the inner dialog opened
+      // first, since React runs children's effects first. Bring it back on top so it can be used.
+      dialog.querySelectorAll('dialog[open]').forEach((inner) => {
+        inner.close();
+        inner.showModal();
+      });
+    }
     return () => {
       unmounting.current = true;
       dialog.close();

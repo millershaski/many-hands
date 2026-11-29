@@ -28,33 +28,37 @@ export async function updateMember(uid, patch) {
   await updateDoc(doc(db, 'members', uid), patch);
 }
 
-export async function createIssue(uid, { title, description, status, dueDate }) {
+// A new project, or a subproject when parentId is set. Projects always start out active.
+export async function createProject(uid, { name, description, parentId }) {
   requireOnline();
-  const ref = await addDoc(collection(db, 'issues'), {
-    title,
+  const ref = await addDoc(collection(db, 'projects'), {
+    name,
     description,
-    status,
-    dueDate: dueDate || null,
-    ownerId: uid,
+    parentId: parentId || null,
+    status: 'active',
+    createdBy: uid,
     createdAt: serverTimestamp(),
   });
   return ref.id;
 }
 
-export async function updateIssue(id, patch) {
+export async function updateProject(id, patch) {
   requireOnline();
-  await updateDoc(doc(db, 'issues', id), patch);
+  await updateDoc(doc(db, 'projects', id), patch);
 }
 
-export async function deleteIssue(id) {
+// Its subprojects, tasks and subtasks disappear from the app along with it (see hierarchy.js).
+export async function deleteProject(id) {
   requireOnline();
-  await deleteDoc(doc(db, 'issues', id));
+  await deleteDoc(doc(db, 'projects', id));
 }
 
-export async function createTask(uid, { issueId, title, description, status, assigneeId, dueDate }) {
+// A task, or a subtask when parentId is set (the task it sits under, in the same project).
+export async function createTask(uid, { projectId, parentId, title, description, status, assigneeId, dueDate }) {
   requireOnline();
   const ref = await addDoc(collection(db, 'tasks'), {
-    issueId,
+    projectId,
+    parentId: parentId || null,
     title,
     description,
     status,
@@ -84,6 +88,7 @@ export async function takeTask(id, uid) {
   }
 }
 
+// Its subtasks disappear from the app along with it (see hierarchy.js).
 export async function deleteTask(id) {
   requireOnline();
   await deleteDoc(doc(db, 'tasks', id));
@@ -111,15 +116,6 @@ export async function deleteComment(id) {
 }
 
 // ---- Admin ----
-
-// Deletes an issue and every task on it in one go. Only admins may delete tasks they don't hold.
-export async function adminDeleteIssue(issueId, taskIds) {
-  requireOnline();
-  const batch = writeBatch(db);
-  taskIds.forEach((id) => batch.delete(doc(db, 'tasks', id)));
-  batch.delete(doc(db, 'issues', issueId));
-  await batch.commit();
-}
 
 // Removes a member: records the ban, deletes their profile, and frees the tasks they held.
 // Their login still exists, but the rules refuse everything they try while the ban is in place.
@@ -150,26 +146,10 @@ export async function unbanMember(ban) {
   await batch.commit();
 }
 
-// ---- Issue comments ----
-// Comments on an issue as a whole, separate from the comments on each task.
+// ---- Side pane ----
 
-export async function addIssueComment(uid, issueId, text) {
-  requireOnline();
-  const ref = await addDoc(collection(db, 'issueComments'), {
-    issueId,
-    authorId: uid,
-    text,
-    createdAt: serverTimestamp(),
-  });
-  return ref.id;
-}
-
-export async function updateIssueComment(id, text) {
-  requireOnline();
-  await updateDoc(doc(db, 'issueComments', id), { text });
-}
-
-export async function deleteIssueComment(id) {
-  requireOnline();
-  await deleteDoc(doc(db, 'issueComments', id));
+// Saves this member's own side pane list (see side-pane.js). Not tied to being online: it's only
+// a preference, so it can wait in Firestore's queue until the connection comes back.
+export async function saveSidePane(uid, { pinned, seen }) {
+  await setDoc(doc(db, 'sidePanes', uid), { pinned, seen });
 }

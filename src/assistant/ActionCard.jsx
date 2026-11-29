@@ -1,12 +1,12 @@
 import { Link } from 'react-router-dom';
-import { taskPath } from './tools.js';
+import { taskPath } from '../lib/paths.js';
 import { Ban, Check, Chevron } from './icons.jsx';
 
 // One proposed change: Confirm / Cancel first, then a "Done" note with Undo, or the reason it can't be done.
 export default function ActionCard({ action, online, onConfirm, onCancel, onUndo, onAlternative, onOpenTask }) {
   const { status } = action;
   const openTask = action.taskId && (
-    <Link className="textlink small" to={taskPath({ id: action.taskId, issueId: action.issueId })} onClick={onOpenTask}>
+    <Link className="textlink small" to={taskPath({ id: action.taskId, projectId: action.projectId })} onClick={onOpenTask}>
       Open task<Chevron />
     </Link>
   );

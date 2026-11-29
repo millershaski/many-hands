@@ -255,12 +255,12 @@ a.card:focus-visible::before { opacity: 1; }
 .task-card-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-top: var(--space-2); }
 .take { position: relative; z-index: 1; margin-left: auto; }
 .task-card-foot .error-note { position: relative; z-index: 1; width: 100%; }
-.issue-card { gap: var(--space-3); padding: var(--space-6); }
-.issue-card h3 { font-size: 21px; }
-.issue-card.is-tinted, .my-task { background: var(--card-tint); }
-.band-alt .my-task, .band .issue-card:not(.is-tinted) { background: var(--surface); }
-.band:not(.band-alt) .issue-card:not(.is-tinted) { background: var(--card-tint); }
-.issue-card.is-selected { box-shadow: 0 0 0 2px var(--link); }
+.project-card { gap: var(--space-3); padding: var(--space-6); }
+.project-card h3 { font-size: 21px; }
+.my-task { background: var(--card-tint); }
+.band-alt .my-task, .band .project-card { background: var(--surface); }
+.band:not(.band-alt) .project-card { background: var(--card-tint); }
+.project-card.is-selected { box-shadow: 0 0 0 2px var(--link); }
 .bar { height: 6px; border-radius: var(--radius-bar); background: var(--todo-bg); overflow: hidden; }
 .bar > div { height: 6px; border-radius: var(--radius-bar); }
 .my-task { border-radius: var(--radius-card-sm); padding: var(--space-5) var(--space-6); gap: var(--space-2); }
@@ -268,7 +268,7 @@ a.card:focus-visible::before { opacity: 1; }
 .member-card { height: 100%; gap: var(--space-3); padding: var(--space-6); }
 .member-card h2 { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
 
-/* ---- Issue master/detail: separate pages on mobile ---- */
+/* ---- Project master/detail: separate pages on mobile ---- */
 .md-list { min-width: 0; }
 .md-cards { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-12) var(--gutter) var(--section); background: var(--bg-alt); }
 .md-detail { min-width: 0; }
@@ -279,7 +279,7 @@ a.card:focus-visible::before { opacity: 1; }
 .md-empty { display: none; }
 .md-has-detail .md-list { display: none; }
 
-.hero-issue { padding-bottom: var(--space-12); }
+.hero-project { padding-bottom: var(--space-12); }
 .hero-actions-row { flex-direction: column; }
 .meta-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2) var(--space-4); }
 .owner-link { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap); color: var(--ink); font-size: 15px; text-decoration: none; }
@@ -563,6 +563,19 @@ textarea.field { padding: var(--space-3) var(--space-4); line-height: 1.4; resiz
   .words .word { opacity: 1 !important; }
 }
 
+/* ---- Projects, subprojects and subtasks ---- */
+.project-card.is-sub { margin-left: calc(var(--depth) * var(--space-5)); }
+.crumbs { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-1) var(--space-2); font-size: 15px; color: var(--ink-2); }
+.crumbs a { color: var(--link); }
+.crumbs-left { justify-content: flex-start; }
+.subtask-list { display: flex; flex-direction: column; gap: var(--space-3); }
+.subtask-list-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.subtask-list-head h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.pin-note { font-size: 14px; color: var(--ink-2); }
+
+/* The side pane's own project list. Wide screens only: the phone bar has no room for it. */
+.side-projects, .pin-toggle { display: none; }
+
 /* ---- Desktop ---- */
 @media (min-width: 900px) {
   .sidebar {
@@ -578,12 +591,19 @@ textarea.field { padding: var(--space-3) var(--space-4); line-height: 1.4; resiz
   }
   .brand { display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap); padding: 0 var(--space-2); border-radius: var(--radius-sm); color: var(--ink); font-size: 16px; font-weight: 600; text-decoration: none; }
   .brand:hover { color: var(--ink); }
-  .nav-links { display: flex; flex-direction: column; gap: var(--space-1); flex: 1; }
+  .nav-links { display: flex; flex-direction: column; gap: var(--space-1); }
   .nav-link { flex-direction: row; justify-content: flex-start; gap: var(--space-3); min-height: var(--tap); padding: 0 var(--space-3); border-radius: var(--radius-sm); font-size: 15px; color: var(--ink); }
   .nav-link:hover { background: var(--bg-alt); color: var(--ink); }
   .nav-link.active { background: var(--accent-soft); color: var(--link); }
   .sidebar-me { display: flex; align-items: center; gap: var(--space-3); min-height: 48px; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); color: var(--ink); font-size: 14px; font-weight: 500; text-decoration: none; }
   .sidebar-me:hover { background: var(--bg-alt); color: var(--ink); }
+  .pin-toggle { display: inline-flex; }
+  .side-projects { display: flex; flex-direction: column; gap: var(--space-1); flex: 1; min-height: 0; overflow-y: auto; }
+  .side-projects-head { padding: 0 var(--space-3); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-2); }
+  .side-project { display: block; min-height: 36px; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); color: var(--ink); font-size: 14px; line-height: 20px; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .side-project:hover { background: var(--bg-alt); color: var(--ink); }
+  .side-project.active { background: var(--accent-soft); color: var(--link); font-weight: 600; }
+  .side-projects-empty { padding: 0 var(--space-3); font-size: 13px; color: var(--ink-2); }
   .content { margin-left: var(--sidebar-w); padding-bottom: 0; }
   .topbar { display: none; }
   .offline-pill { top: var(--space-3); width: fit-content; margin: var(--space-3) auto 0; }
@@ -592,12 +612,13 @@ textarea.field { padding: var(--space-3) var(--space-4); line-height: 1.4; resiz
   .lede { font-size: 21px; }
   .hero-actions { flex-direction: row; gap: var(--space-2) var(--space-6); }
   .grid-tasks { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: var(--space-5); }
-  .grid-issues { grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: var(--space-5); }
+  .grid-cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: var(--space-5); }
   .grid-members { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: var(--space-4); }
   .band-fill { min-height: 60vh; }
 
-  /* Master-detail: list on the left, selected issue's gap board on the right. */
-  .md { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: var(--space-7); align-items: start; max-width: 1100px; margin: 0 auto; padding: var(--space-7); }
+  /* Master-detail: list on the left, selected project's board on the right. */
+  /* Starts right beside the side pane rather than centered, so wide windows don't open a gap on the left. */
+  .md { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: var(--space-7); align-items: start; max-width: 1100px; margin: 0; padding: var(--space-7); }
   .md-has-detail .md-list, .md-list { display: flex; flex-direction: column; gap: var(--space-5); position: sticky; top: var(--space-7); max-height: calc(100dvh - 56px); overflow-y: auto; margin: calc(var(--space-2) * -1); padding: var(--space-2); }
   .hero-list { align-items: flex-start; gap: var(--space-2); padding: 0; text-align: left; }
   .hero-list .display { font-size: 40px; }
@@ -606,15 +627,16 @@ textarea.field { padding: var(--space-3) var(--space-4); line-height: 1.4; resiz
   .hero-list .pill { min-height: var(--tap); padding: 0 var(--space-5); font-size: 15px; }
   .list-tools { padding: 0; }
   .md-cards { gap: var(--space-3); padding: 0; background: none; }
-  .md-cards .issue-card { padding: var(--space-5); border-radius: var(--radius-card-sm); background: var(--card-tint); }
-  .md-cards .issue-card h3 { font-size: 18px; }
+  .md-cards .project-card { padding: var(--space-5); border-radius: var(--radius-card-sm); background: var(--card-tint); }
+  .md-cards .project-card h3 { font-size: 18px; }
   .md-cards .row-between { flex-direction: column-reverse; gap: var(--space-2); }
   .md-empty { display: flex; align-items: center; justify-content: center; min-height: 420px; padding: var(--space-8); border-radius: var(--radius-card); background: var(--empty-bg); color: var(--ink-2); font-size: 17px; text-align: center; }
 
-  .issue-detail { display: flex; flex-direction: column; gap: var(--space-6); min-width: 0; }
-  .hero-issue { align-items: flex-start; gap: var(--space-4); padding: 0; text-align: left; }
-  .hero-issue .meta-row { justify-content: flex-start; }
-  .hero-issue .hero-actions { flex-direction: row; align-items: center; }
+  .project-detail { display: flex; flex-direction: column; gap: var(--space-6); min-width: 0; }
+  .hero-project { align-items: flex-start; gap: var(--space-4); padding: 0; text-align: left; }
+  .hero-project .meta-row { justify-content: flex-start; }
+  .hero-project .crumbs { justify-content: flex-start; }
+  .hero-project .hero-actions { flex-direction: row; align-items: center; }
   .dark-band { flex-direction: row; align-items: center; gap: var(--space-8); padding: var(--space-7) var(--space-8); border-radius: var(--radius-card); text-align: left; }
   .ring { width: 188px; height: 188px; }
   .ring-text { padding: 0 var(--space-8); font-size: 13px; }
@@ -650,13 +672,6 @@ textarea.field { padding: var(--space-3) var(--space-4); line-height: 1.4; resiz
   .cal-items { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
   .cal-dots { display: none; }
   .agenda { grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
-}
-
-/* ---- Issue discussion (comments on a whole issue) ---- */
-.issue-comments-wrap { padding: var(--section) var(--gutter) 0; }
-.issue-comments-wrap .comments { max-width: 1100px; margin: 0 auto; }
-@media (min-width: 900px) {
-  .issue-comments-wrap { padding: 0; }
 }
 
 /* ---- Community chat (public rooms) ---- */

@@ -32,16 +32,18 @@ const member = (id, extra = {}) => ({
   createdAt: serverTimestamp(),
   ...extra,
 });
-const issue = (ownerId, extra = {}) => ({
-  title: 'Food drive',
+const project = (createdBy, extra = {}) => ({
+  name: 'Food drive',
   description: 'Saturday',
-  status: 'open',
-  ownerId,
+  parentId: null,
+  status: 'active',
+  createdBy,
   createdAt: serverTimestamp(),
   ...extra,
 });
 const task = (createdBy, assigneeId, extra = {}) => ({
-  issueId: 'issue1',
+  projectId: 'proj1',
+  parentId: null,
   title: 'Bring coffee',
   description: '',
   status: 'todo',
@@ -69,27 +71,29 @@ after(async () => {
   await env.cleanup();
 });
 
-// Seed: alice owns issue1 and comment1, alice holds task "assigned", task "open" is unclaimed.
-// root and root2 are admins.
+// Seed: pam created project proj1. tom created the top-level tasks "parent" (unclaimed),
+// "assigned" (held by alice) and "open" (unclaimed). sue created "sub", a subtask of "parent",
+// held by alice. alice wrote comment1 on "assigned". root and root2 are admins.
 beforeEach(async () => {
   await env.clearFirestore();
   await env.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
-    await setDoc(doc(db, 'members/alice'), member('alice', { createdAt: when }));
-    await setDoc(doc(db, 'members/bob'), member('bob', { createdAt: when }));
-    await setDoc(doc(db, 'issues/issue1'), issue('alice', { createdAt: when }));
-    await setDoc(doc(db, 'tasks/assigned'), task('alice', 'alice', { createdAt: when }));
-    await setDoc(doc(db, 'tasks/open'), task('alice', null, { createdAt: when }));
+    for (const id of ['alice', 'bob', 'pam', 'tom', 'sue', 'root', 'root2']) {
+      await setDoc(doc(db, `members/${id}`), member(id, { createdAt: when }));
+    }
+    await setDoc(doc(db, 'projects/proj1'), project('pam', { createdAt: when }));
+    await setDoc(doc(db, 'tasks/parent'), task('tom', null, { createdAt: when }));
+    await setDoc(doc(db, 'tasks/assigned'), task('tom', 'alice', { createdAt: when }));
+    await setDoc(doc(db, 'tasks/open'), task('tom', null, { createdAt: when }));
+    await setDoc(doc(db, 'tasks/sub'), task('sue', 'alice', { parentId: 'parent', createdAt: when }));
     await setDoc(doc(db, 'comments/comment1'), comment('alice', { createdAt: when }));
-    await setDoc(doc(db, 'members/root'), member('root', { createdAt: when }));
-    await setDoc(doc(db, 'members/root2'), member('root2', { createdAt: when }));
     await setDoc(doc(db, 'admins/root'), {});
     await setDoc(doc(db, 'admins/root2'), {});
   });
 });
 
 // ---- signed-out access ----
-for (const path of ['members/alice', 'issues/issue1', 'tasks/open', 'comments/comment1']) {
+for (const path of ['members/alice', 'projects/proj1', 'tasks/open', 'tasks/sub', 'comments/comment1']) {
   test(`signed-out user cannot read ${path}`, async () => {
     await assertFails(getDoc(doc(signedOut(), path)));
   });
@@ -152,101 +156,132 @@ test('a member can remove their phone and add one again later', async () => {
   await assertFails(updateDoc(doc(db, 'members/alice'), { phone: '555' }));
 });
 
-// ---- issues ----
-test('anyone signed in can create an issue they own', async () => {
-  await assertSucceeds(setDoc(doc(asUser('bob'), 'issues/new'), issue('bob')));
+// ---- projects ----
+test('any member can start a project as themselves', async () => {
+  await assertSucceeds(setDoc(doc(asUser('bob'), 'projects/new'), project('bob')));
 });
-test('cannot create an issue owned by someone else', async () => {
-  await assertFails(setDoc(doc(asUser('bob'), 'issues/new'), issue('alice')));
+test('cannot start a project in someone else\'s name', async () => {
+  await assertFails(setDoc(doc(asUser('bob'), 'projects/new'), project('alice')));
 });
-test('owner can update an issue', async () => {
-  await assertSucceeds(updateDoc(doc(asUser('alice'), 'issues/issue1'), { status: 'resolved' }));
+test('a new project has to start out active', async () => {
+  await assertFails(setDoc(doc(asUser('bob'), 'projects/new'), project('bob', { status: 'completed' })));
 });
-test('any member can edit an issue they do not own', async () => {
-  await assertSucceeds(updateDoc(doc(asUser('bob'), 'issues/issue1'), { status: 'resolved', title: 'Renamed', description: 'New' }));
+test('project validation: name and description length, status, exact fields', async () => {
+  const db = asUser('bob');
+  await assertFails(setDoc(doc(db, 'projects/a'), project('bob', { name: '' })));
+  await assertFails(setDoc(doc(db, 'projects/b'), project('bob', { name: 'x'.repeat(81) })));
+  await assertFails(setDoc(doc(db, 'projects/c'), project('bob', { description: 'x'.repeat(2001) })));
+  await assertFails(setDoc(doc(db, 'projects/d'), project('bob', { extra: true })));
+  const { parentId, ...noParent } = project('bob');
+  await assertFails(setDoc(doc(db, 'projects/e'), noParent));
+  await assertFails(updateDoc(doc(asUser('pam'), 'projects/proj1'), { status: 'archived' }));
 });
-test('owner cannot change ownerId, and nobody else can either', async () => {
-  await assertFails(updateDoc(doc(asUser('alice'), 'issues/issue1'), { ownerId: 'bob' }));
-  await assertFails(updateDoc(doc(asUser('bob'), 'issues/issue1'), { ownerId: 'bob' }));
+test('any member can add a subproject, and subprojects can have subprojects', async () => {
+  await assertSucceeds(setDoc(doc(asUser('bob'), 'projects/sub'), project('bob', { parentId: 'proj1' })));
+  await assertSucceeds(setDoc(doc(asUser('alice'), 'projects/subsub'), project('alice', { parentId: 'sub' })));
 });
-test('new issues cannot carry the removed permission fields', async () => {
-  await assertFails(setDoc(doc(asUser('bob'), 'issues/new'), issue('bob', { editorIds: ['bob'] })));
-  await assertFails(setDoc(doc(asUser('bob'), 'issues/new'), issue('bob', { editableByAll: true })));
+test('a subproject needs a parent project that exists', async () => {
+  await assertFails(setDoc(doc(asUser('bob'), 'projects/sub'), project('bob', { parentId: 'nope' })));
 });
-test('an old issue that still has the removed permission fields can be edited by anyone, but the fields cannot change', async () => {
+test('a completed project cannot get a new subproject', async () => {
   await env.withSecurityRulesDisabled(async (ctx) => {
-    await updateDoc(doc(ctx.firestore(), 'issues/issue1'), { editorIds: ['alice'], editableByAll: false });
+    await updateDoc(doc(ctx.firestore(), 'projects/proj1'), { status: 'completed' });
   });
-  await assertSucceeds(updateDoc(doc(asUser('alice'), 'issues/issue1'), { title: 'Owner edit' }));
-  await assertSucceeds(updateDoc(doc(asUser('bob'), 'issues/issue1'), { title: 'Member edit' }));
-  await assertFails(updateDoc(doc(asUser('bob'), 'issues/issue1'), { editorIds: ['bob'] }));
-  await assertFails(updateDoc(doc(asUser('bob'), 'issues/issue1'), { editableByAll: true }));
+  await assertFails(setDoc(doc(asUser('bob'), 'projects/sub'), project('bob', { parentId: 'proj1' })));
 });
-test('issue validation: bad status and too-long title fail', async () => {
-  const db = asUser('alice');
-  await assertFails(updateDoc(doc(db, 'issues/issue1'), { status: 'closed' }));
-  await assertFails(updateDoc(doc(db, 'issues/issue1'), { title: 'x'.repeat(121) }));
-  await assertFails(updateDoc(doc(db, 'issues/issue1'), { title: '' }));
+test('the creator can rename, complete and reopen a project; other members cannot', async () => {
+  await assertSucceeds(updateDoc(doc(asUser('pam'), 'projects/proj1'), { name: 'Coat drive', description: 'Sunday' }));
+  await assertSucceeds(updateDoc(doc(asUser('pam'), 'projects/proj1'), { status: 'completed' }));
+  await assertSucceeds(updateDoc(doc(asUser('pam'), 'projects/proj1'), { status: 'active' }));
+  await assertFails(updateDoc(doc(asUser('bob'), 'projects/proj1'), { name: 'Hijacked' }));
+  await assertFails(updateDoc(doc(asUser('bob'), 'projects/proj1'), { status: 'completed' }));
 });
-test('issue dueDate: can be created with a date or null; malformed values fail', async () => {
-  const db = asUser('bob');
-  await assertSucceeds(setDoc(doc(db, 'issues/i1'), issue('bob', { dueDate: '2026-11-15' })));
-  await assertSucceeds(setDoc(doc(db, 'issues/i2'), issue('bob', { dueDate: null })));
-  await assertFails(setDoc(doc(db, 'issues/i3'), issue('bob', { dueDate: 'Nov 15' })));
-  await assertFails(setDoc(doc(db, 'issues/i4'), issue('bob', { dueDate: when })));
+test('an admin can rename, complete and delete a project they did not create', async () => {
+  const db = asUser('root');
+  await assertSucceeds(updateDoc(doc(db, 'projects/proj1'), { name: 'Renamed', status: 'completed' }));
+  await assertSucceeds(deleteDoc(doc(db, 'projects/proj1')));
 });
-test('issue dueDate: an issue without it can still be updated, and the owner can set and clear it', async () => {
-  const db = asUser('alice');
-  await assertSucceeds(updateDoc(doc(db, 'issues/issue1'), { status: 'in_progress' }));
-  await assertSucceeds(updateDoc(doc(db, 'issues/issue1'), { dueDate: '2026-11-15' }));
-  await assertSucceeds(updateDoc(doc(db, 'issues/issue1'), { dueDate: null }));
+test('nobody can change a project\'s creator, start time, or parent', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'projects/proj2'), project('pam', { createdAt: when }));
+  });
+  const db = asUser('pam');
+  await assertFails(updateDoc(doc(db, 'projects/proj1'), { createdBy: 'bob' }));
+  await assertFails(updateDoc(doc(db, 'projects/proj1'), { createdAt: Timestamp.fromDate(new Date('2025-01-01')) }));
+  await assertFails(updateDoc(doc(db, 'projects/proj1'), { parentId: 'proj2' }));
+  await assertFails(updateDoc(doc(asUser('root'), 'projects/proj1'), { createdBy: 'root' }));
 });
-test('issue dueDate: any member can set and clear it, even on an issue that never had one', async () => {
-  const db = asUser('bob');
-  await assertSucceeds(updateDoc(doc(db, 'issues/issue1'), { title: 'Renamed', dueDate: null }));
-  await assertSucceeds(updateDoc(doc(db, 'issues/issue1'), { dueDate: '2026-11-15' }));
-  await assertFails(updateDoc(doc(db, 'issues/issue1'), { dueDate: 'soon' }));
+test('a subproject cannot be reopened while its parent is completed, but can once the parent is reopened', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await updateDoc(doc(ctx.firestore(), 'projects/proj1'), { status: 'completed' });
+    await setDoc(doc(ctx.firestore(), 'projects/sub'), project('pam', { parentId: 'proj1', status: 'completed', createdAt: when }));
+  });
+  const db = asUser('pam');
+  await assertFails(updateDoc(doc(db, 'projects/sub'), { status: 'active' }));
+  await assertSucceeds(updateDoc(doc(db, 'projects/sub'), { name: 'Still done' }));
+  await assertSucceeds(updateDoc(doc(db, 'projects/proj1'), { status: 'active' }));
+  await assertSucceeds(updateDoc(doc(db, 'projects/sub'), { status: 'active' }));
 });
-test('issue dueDate: unknown fields still fail', async () => {
-  await assertFails(updateDoc(doc(asUser('alice'), 'issues/issue1'), { priority: 'high' }));
-});
-test('owner can delete an issue, non-owner cannot', async () => {
-  await assertFails(deleteDoc(doc(asUser('bob'), 'issues/issue1')));
-  await assertSucceeds(deleteDoc(doc(asUser('alice'), 'issues/issue1')));
+test('the creator or an admin can delete a project; other members cannot', async () => {
+  await assertFails(deleteDoc(doc(asUser('bob'), 'projects/proj1')));
+  await assertSucceeds(deleteDoc(doc(asUser('pam'), 'projects/proj1')));
 });
 
 // ---- tasks ----
-test('the owner can create a task on their issue, assigned to anyone or no one', async () => {
-  const db = asUser('alice');
-  await assertSucceeds(setDoc(doc(db, 'tasks/t1'), task('alice', 'bob')));
-  await assertSucceeds(setDoc(doc(db, 'tasks/t2'), task('alice', null)));
-});
-test('any member can create a task on any issue, assigned to anyone or no one', async () => {
+test('any member can add a task to any project, assigned to anyone or no one', async () => {
   const db = asUser('bob');
-  await assertSucceeds(setDoc(doc(db, 'tasks/t3'), task('bob', 'alice')));
-  await assertSucceeds(setDoc(doc(db, 'tasks/t4'), task('bob', null)));
+  await assertSucceeds(setDoc(doc(db, 'tasks/t1'), task('bob', 'alice')));
+  await assertSucceeds(setDoc(doc(db, 'tasks/t2'), task('bob', null)));
 });
 test('createdBy must be the current user', async () => {
   await assertFails(setDoc(doc(asUser('alice'), 'tasks/t1'), task('bob', null)));
 });
-test('a task cannot point at a missing issue or a missing member', async () => {
+test('a task cannot point at a missing project or a missing member', async () => {
   const db = asUser('alice');
-  await assertFails(setDoc(doc(db, 'tasks/t1'), task('alice', null, { issueId: 'nope' })));
+  await assertFails(setDoc(doc(db, 'tasks/t1'), task('alice', null, { projectId: 'nope' })));
   await assertFails(setDoc(doc(db, 'tasks/t1'), task('alice', 'ghost')));
 });
-test('assignee can edit, change status, and reassign', async () => {
+test('any member can add a subtask to any task, and subtasks can have subtasks', async () => {
+  await assertSucceeds(setDoc(doc(asUser('bob'), 'tasks/s1'), task('bob', null, { parentId: 'parent' })));
+  await assertSucceeds(setDoc(doc(asUser('bob'), 'tasks/s2'), task('bob', 'bob', { parentId: 's1' })));
+  await assertSucceeds(setDoc(doc(asUser('alice'), 'tasks/s3'), task('alice', null, { parentId: 'sub' })));
+});
+test('a subtask needs a task above it that exists, in the same project', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'projects/proj2'), project('pam', { createdAt: when }));
+    await setDoc(doc(ctx.firestore(), 'tasks/elsewhere'), task('tom', null, { projectId: 'proj2', createdAt: when }));
+  });
+  const db = asUser('bob');
+  await assertFails(setDoc(doc(db, 'tasks/s1'), task('bob', null, { parentId: 'nope' })));
+  await assertFails(setDoc(doc(db, 'tasks/s1'), task('bob', null, { parentId: 'elsewhere' })));
+  await assertFails(setDoc(doc(db, 'tasks/s1'), task('bob', null, { parentId: 's1' })));
+});
+test('the holder can edit, change status, and reassign', async () => {
   const db = asUser('alice');
   await assertSucceeds(updateDoc(doc(db, 'tasks/assigned'), { title: 'New title', status: 'doing' }));
   await assertSucceeds(updateDoc(doc(db, 'tasks/assigned'), { assigneeId: 'bob' }));
 });
-test('non-assignee cannot edit, reassign, or take over an assigned task', async () => {
+test('other members cannot edit, reassign, or take over a held task', async () => {
   const db = asUser('bob');
   await assertFails(updateDoc(doc(db, 'tasks/assigned'), { title: 'Hacked' }));
   await assertFails(updateDoc(doc(db, 'tasks/assigned'), { status: 'done' }));
   await assertFails(updateDoc(doc(db, 'tasks/assigned'), { assigneeId: 'bob' }));
+  await assertFails(updateDoc(doc(db, 'tasks/sub'), { title: 'Hacked' }));
 });
-test('claim: any member can take an unassigned task', async () => {
+test('the task creator can edit a task someone else holds', async () => {
+  await assertSucceeds(updateDoc(doc(asUser('tom'), 'tasks/assigned'), { title: 'Two coffees', assigneeId: 'bob' }));
+  await assertSucceeds(updateDoc(doc(asUser('sue'), 'tasks/sub'), { status: 'doing' }));
+});
+test('whoever created the task above can edit a subtask', async () => {
+  await assertSucceeds(updateDoc(doc(asUser('tom'), 'tasks/sub'), { title: 'Renamed by parent creator' }));
+});
+test('the project creator can edit any task or subtask in the project', async () => {
+  await assertSucceeds(updateDoc(doc(asUser('pam'), 'tasks/assigned'), { title: 'Renamed by project creator' }));
+  await assertSucceeds(updateDoc(doc(asUser('pam'), 'tasks/sub'), { assigneeId: 'bob' }));
+});
+test('claim: any member can take an unassigned task or subtask', async () => {
   await assertSucceeds(updateDoc(doc(asUser('bob'), 'tasks/open'), { assigneeId: 'bob' }));
+  await assertSucceeds(updateDoc(doc(asUser('bob'), 'tasks/parent'), { assigneeId: 'bob' }));
 });
 test('claim: cannot assign an unassigned task to someone else', async () => {
   await assertFails(updateDoc(doc(asUser('bob'), 'tasks/open'), { assigneeId: 'alice' }));
@@ -255,31 +290,54 @@ test('claim: cannot change any other field in the same write', async () => {
   await assertFails(updateDoc(doc(asUser('bob'), 'tasks/open'), { assigneeId: 'bob', title: 'Mine now' }));
   await assertFails(updateDoc(doc(asUser('bob'), 'tasks/open'), { assigneeId: 'bob', status: 'done' }));
 });
-test('an unassigned task cannot be edited without claiming it, unless you own the issue', async () => {
+test('an unassigned task cannot be edited without claiming it, except by its overseers', async () => {
   await assertFails(updateDoc(doc(asUser('bob'), 'tasks/open'), { title: 'Edited' }));
-  await assertSucceeds(updateDoc(doc(asUser('alice'), 'tasks/open'), { title: 'Issue owner edit' }));
+  await assertSucceeds(updateDoc(doc(asUser('tom'), 'tasks/open'), { title: 'Edited by creator' }));
+  await assertSucceeds(updateDoc(doc(asUser('pam'), 'tasks/open'), { title: 'Edited by project creator' }));
 });
 test('a second person cannot claim a task that was just taken', async () => {
   await assertSucceeds(updateDoc(doc(asUser('bob'), 'tasks/open'), { assigneeId: 'bob' }));
   await assertFails(updateDoc(doc(asUser('root'), 'tasks/open'), { assigneeId: 'root' }));
 });
-test('issueId cannot change', async () => {
+test('a task can be moved under another task in its project, and back to the top', async () => {
+  const db = asUser('tom');
+  await assertSucceeds(updateDoc(doc(db, 'tasks/open'), { parentId: 'parent' }));
+  await assertSucceeds(updateDoc(doc(db, 'tasks/open'), { parentId: 'sub' }));
+  await assertSucceeds(updateDoc(doc(db, 'tasks/open'), { parentId: null }));
+  await assertSucceeds(updateDoc(doc(asUser('alice'), 'tasks/assigned'), { parentId: 'parent' }));
+});
+test('a task cannot be moved under itself, a missing task, or a task in another project', async () => {
   await env.withSecurityRulesDisabled(async (ctx) => {
-    await setDoc(doc(ctx.firestore(), 'issues/issue2'), issue('alice', { createdAt: when }));
+    await setDoc(doc(ctx.firestore(), 'projects/proj2'), project('pam', { createdAt: when }));
+    await setDoc(doc(ctx.firestore(), 'tasks/elsewhere'), task('tom', null, { projectId: 'proj2', createdAt: when }));
   });
-  await assertFails(updateDoc(doc(asUser('alice'), 'tasks/assigned'), { issueId: 'issue2' }));
+  const db = asUser('tom');
+  await assertFails(updateDoc(doc(db, 'tasks/open'), { parentId: 'open' }));
+  await assertFails(updateDoc(doc(db, 'tasks/open'), { parentId: 'nope' }));
+  await assertFails(updateDoc(doc(db, 'tasks/open'), { parentId: 'elsewhere' }));
+});
+test('other members cannot move a task', async () => {
+  await assertFails(updateDoc(doc(asUser('bob'), 'tasks/open'), { parentId: 'parent' }));
+});
+test('a task\'s project and creator cannot change', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'projects/proj2'), project('pam', { createdAt: when }));
+  });
+  await assertFails(updateDoc(doc(asUser('pam'), 'tasks/open'), { projectId: 'proj2' }));
+  await assertFails(updateDoc(doc(asUser('tom'), 'tasks/open'), { createdBy: 'bob' }));
 });
 test('task validation: bad status and removed required field fail', async () => {
   const db = asUser('alice');
   await assertFails(updateDoc(doc(db, 'tasks/assigned'), { status: 'blocked' }));
   await assertFails(updateDoc(doc(db, 'tasks/assigned'), { description: deleteField() }));
+  await assertFails(updateDoc(doc(db, 'tasks/assigned'), { parentId: deleteField() }));
 });
 test('task validation: an unknown extra field fails', async () => {
   await assertFails(setDoc(doc(asUser('alice'), 'tasks/t1'), task('alice', null, { priority: 'high' })));
   await assertFails(updateDoc(doc(asUser('alice'), 'tasks/assigned'), { priority: 'high' }));
 });
 
-// ---- task due dates (seeded tasks have no dueDate, like tasks made before the field existed) ----
+// ---- task due dates (seeded tasks have no dueDate; it's optional) ----
 test('dueDate: a task can be created with a date or with null', async () => {
   const db = asUser('alice');
   await assertSucceeds(setDoc(doc(db, 'tasks/t1'), task('alice', null, { dueDate: '2026-11-15' })));
@@ -292,65 +350,47 @@ test('dueDate: malformed values fail', async () => {
   await assertFails(setDoc(doc(db, 'tasks/t3'), task('alice', null, { dueDate: when })));
   await assertFails(setDoc(doc(db, 'tasks/t4'), task('alice', null, { dueDate: '2026-11-15T00:00' })));
 });
-test('dueDate: a task without the field can still be claimed and updated', async () => {
-  await assertSucceeds(updateDoc(doc(asUser('bob'), 'tasks/open'), { assigneeId: 'bob' }));
-  await assertSucceeds(updateDoc(doc(asUser('bob'), 'tasks/open'), { status: 'doing' }));
-  await assertSucceeds(updateDoc(doc(asUser('alice'), 'tasks/assigned'), { status: 'done' }));
-});
-test('dueDate: the assignee can set, change and clear it', async () => {
+test('dueDate: the holder can set, change and clear it', async () => {
   const db = asUser('alice');
   await assertSucceeds(updateDoc(doc(db, 'tasks/assigned'), { dueDate: '2026-11-15' }));
   await assertSucceeds(updateDoc(doc(db, 'tasks/assigned'), { dueDate: '2026-12-01' }));
   await assertSucceeds(updateDoc(doc(db, 'tasks/assigned'), { dueDate: null }));
   await assertSucceeds(updateDoc(doc(db, 'tasks/assigned'), { dueDate: deleteField() }));
 });
-test('dueDate: a non-assignee cannot set it, and a claim cannot set it', async () => {
+test('dueDate: other members cannot set it, and a claim cannot set it', async () => {
   await assertFails(updateDoc(doc(asUser('bob'), 'tasks/assigned'), { dueDate: '2026-11-15' }));
   await assertFails(updateDoc(doc(asUser('bob'), 'tasks/open'), { assigneeId: 'bob', dueDate: '2026-11-15' }));
 });
-test('assignee can delete; non-assignee and unassigned deletes fail', async () => {
+
+// ---- deleting tasks ----
+test('the task creator can delete it; its holder and other members cannot', async () => {
+  await assertFails(deleteDoc(doc(asUser('alice'), 'tasks/assigned')));
   await assertFails(deleteDoc(doc(asUser('bob'), 'tasks/assigned')));
   await assertFails(deleteDoc(doc(asUser('bob'), 'tasks/open')));
-  await assertSucceeds(deleteDoc(doc(asUser('alice'), 'tasks/assigned')));
+  await assertSucceeds(deleteDoc(doc(asUser('tom'), 'tasks/assigned')));
 });
-test('issue owner can delete any task on their issue, including others\' and unassigned', async () => {
-  await env.withSecurityRulesDisabled(async (ctx) => {
-    await setDoc(doc(ctx.firestore(), 'tasks/bobs'), task('bob', 'bob', { createdAt: when }));
+test('whoever created the subtask, the task above it, or the project can delete a subtask', async () => {
+  const reseed = () => env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'tasks/sub'), task('sue', 'alice', { parentId: 'parent', createdAt: when }));
   });
-  await assertSucceeds(deleteDoc(doc(asUser('alice'), 'tasks/bobs')));
-  await assertSucceeds(deleteDoc(doc(asUser('alice'), 'tasks/open')));
-});
-test('issue owner can edit any task on their issue, but not move it or change its creator', async () => {
-  await env.withSecurityRulesDisabled(async (ctx) => {
-    await setDoc(doc(ctx.firestore(), 'tasks/bobs'), task('bob', 'bob', { createdAt: when }));
-  });
-  const db = asUser('alice');
-  await assertSucceeds(updateDoc(doc(db, 'tasks/bobs'), { assigneeId: 'alice' }));
-  await assertSucceeds(updateDoc(doc(db, 'tasks/open'), { assigneeId: 'bob' }));
-  await assertSucceeds(updateDoc(doc(db, 'tasks/open'), { assigneeId: null, status: 'todo' }));
-  await assertFails(updateDoc(doc(db, 'tasks/open'), { assigneeId: 'ghost' }));
-  await assertSucceeds(updateDoc(doc(db, 'tasks/open'), { assigneeId: 'bob', title: 'Renamed', description: 'New text' }));
-  await assertFails(updateDoc(doc(db, 'tasks/open'), { issueId: 'other' }));
-  await assertFails(updateDoc(doc(db, 'tasks/open'), { createdBy: 'bob' }));
-});
-test('a member who does not own the issue still cannot reassign or delete', async () => {
-  await env.withSecurityRulesDisabled(async (ctx) => {
-    await setDoc(doc(ctx.firestore(), 'issues/issue2'), issue('bob', { createdAt: when }));
-    await setDoc(doc(ctx.firestore(), 'tasks/other'), task('bob', 'bob', { issueId: 'issue2', createdAt: when }));
-  });
-  await assertFails(updateDoc(doc(asUser('alice'), 'tasks/other'), { assigneeId: 'alice' }));
-  await assertFails(deleteDoc(doc(asUser('alice'), 'tasks/other')));
+  await assertFails(deleteDoc(doc(asUser('alice'), 'tasks/sub')));
+  await assertSucceeds(deleteDoc(doc(asUser('tom'), 'tasks/sub')));
+  await reseed();
+  await assertSucceeds(deleteDoc(doc(asUser('pam'), 'tasks/sub')));
+  await reseed();
+  await assertSucceeds(deleteDoc(doc(asUser('sue'), 'tasks/sub')));
 });
 
 // ---- comments ----
-test('any member can comment as themselves', async () => {
+test('any member can comment as themselves, on tasks and subtasks', async () => {
   await assertSucceeds(setDoc(doc(asUser('bob'), 'comments/c2'), comment('bob')));
+  await assertSucceeds(setDoc(doc(asUser('bob'), 'comments/c3'), comment('bob', { taskId: 'sub' })));
 });
 test('cannot comment as someone else', async () => {
   await assertFails(setDoc(doc(asUser('bob'), 'comments/c2'), comment('alice')));
 });
 test('comments must be on a task that exists', async () => {
-  await assertFails(setDoc(doc(asUser('bob'), 'comments/c2'), comment('bob', { taskId: 'issue1' })));
+  await assertFails(setDoc(doc(asUser('bob'), 'comments/c2'), comment('bob', { taskId: 'nope' })));
 });
 test('author can update a comment', async () => {
   await assertSucceeds(updateDoc(doc(asUser('alice'), 'comments/comment1'), { text: 'Edited' }));
@@ -383,13 +423,6 @@ test('nobody can make themselves an admin from the app', async () => {
   await assertFails(setDoc(doc(asUser('root'), 'admins/bob'), {}));
   await assertFails(deleteDoc(doc(asUser('root'), 'admins/root2')));
 });
-test('admin can edit and delete an issue they did not create, but not change its owner', async () => {
-  const db = asUser('root');
-  await assertSucceeds(updateDoc(doc(db, 'issues/issue1'), { title: 'Renamed', status: 'resolved' }));
-  await assertFails(updateDoc(doc(db, 'issues/issue1'), { ownerId: 'root' }));
-  await assertFails(updateDoc(doc(db, 'issues/issue1'), { status: 'closed' }));
-  await assertSucceeds(deleteDoc(doc(db, 'issues/issue1')));
-});
 test('admin can delete any task and release a held one, but not edit or reassign it', async () => {
   const db = asUser('root');
   await assertFails(updateDoc(doc(db, 'tasks/assigned'), { title: 'Edited' }));
@@ -397,7 +430,7 @@ test('admin can delete any task and release a held one, but not edit or reassign
   await assertSucceeds(updateDoc(doc(db, 'tasks/assigned'), { assigneeId: null }));
   await assertSucceeds(deleteDoc(doc(db, 'tasks/assigned')));
 });
-test('non-admins still cannot release or delete tasks they do not hold', async () => {
+test('non-admins still cannot release or delete tasks they do not oversee', async () => {
   await assertFails(updateDoc(doc(asUser('bob'), 'tasks/assigned'), { assigneeId: null }));
   await assertFails(deleteDoc(doc(asUser('bob'), 'tasks/assigned')));
 });
@@ -433,12 +466,14 @@ test('a banned member is locked out of reading and writing everything', async ()
     await setDoc(doc(ctx.firestore(), 'bans/alice'), savedBan);
   });
   const db = asUser('alice');
-  for (const path of ['members/bob', 'issues/issue1', 'tasks/open', 'comments/comment1']) {
+  for (const path of ['members/bob', 'projects/proj1', 'tasks/open', 'comments/comment1', 'sidePanes/alice']) {
     await assertFails(getDoc(doc(db, path)));
   }
-  await assertFails(setDoc(doc(db, 'issues/new'), issue('alice')));
-  await assertFails(updateDoc(doc(db, 'issues/issue1'), { status: 'resolved' }));
+  await assertFails(setDoc(doc(db, 'projects/new'), project('alice')));
+  await assertFails(setDoc(doc(db, 'tasks/new'), task('alice', null)));
   await assertFails(updateDoc(doc(db, 'tasks/open'), { assigneeId: 'alice' }));
+  await assertFails(updateDoc(doc(db, 'tasks/assigned'), { status: 'done' }));
+  await assertFails(setDoc(doc(db, 'sidePanes/alice'), { pinned: [], seen: [] }));
   await assertFails(setDoc(doc(db, 'comments/c2'), comment('alice')));
   await assertFails(deleteDoc(doc(db, 'members/alice')));
   await assertFails(setDoc(doc(db, 'bans/alice'), ban('alice')));
@@ -518,61 +553,32 @@ test('a member without a phone can be kicked and let back in', async () => {
   await assertSucceeds(batch.commit());
 });
 
-// ---- issue comments ----
-const issueComment = (authorId, extra = {}) => ({
-  issueId: 'issue1',
-  authorId,
-  text: 'Count me in.',
-  createdAt: serverTimestamp(),
-  ...extra,
-});
-const seedIssueComment = () => env.withSecurityRulesDisabled(async (ctx) => {
-  await setDoc(doc(ctx.firestore(), 'issueComments/ic1'), issueComment('alice', { createdAt: when }));
-});
-
-test('signed-out user cannot read issue comments; members can', async () => {
-  await seedIssueComment();
-  await assertFails(getDoc(doc(signedOut(), 'issueComments/ic1')));
-  await assertSucceeds(getDoc(doc(asUser('bob'), 'issueComments/ic1')));
-});
-test('any member can comment on an issue as themselves', async () => {
-  await assertSucceeds(setDoc(doc(asUser('bob'), 'issueComments/ic2'), issueComment('bob')));
-});
-test('cannot comment on an issue as someone else', async () => {
-  await assertFails(setDoc(doc(asUser('bob'), 'issueComments/ic2'), issueComment('alice')));
-});
-test('issue comments must be on an issue that exists', async () => {
-  await assertFails(setDoc(doc(asUser('bob'), 'issueComments/ic2'), issueComment('bob', { issueId: 'nope' })));
-});
-test('issue comment validation: empty, too long and extra fields fail', async () => {
+// ---- side panes ----
+test('a member can save and read their own side pane', async () => {
   const db = asUser('bob');
-  await assertFails(setDoc(doc(db, 'issueComments/ic2'), issueComment('bob', { text: '' })));
-  await assertFails(setDoc(doc(db, 'issueComments/ic3'), issueComment('bob', { text: 'x'.repeat(2001) })));
-  await assertFails(setDoc(doc(db, 'issueComments/ic4'), issueComment('bob', { extra: true })));
+  await assertSucceeds(setDoc(doc(db, 'sidePanes/bob'), { pinned: ['proj1'], seen: ['proj1'] }));
+  await assertSucceeds(getDoc(doc(db, 'sidePanes/bob')));
+  await assertSucceeds(updateDoc(doc(db, 'sidePanes/bob'), { pinned: [] }));
+  await assertSucceeds(deleteDoc(doc(db, 'sidePanes/bob')));
 });
-test('only the author can edit an issue comment, and only its text', async () => {
-  await seedIssueComment();
-  await assertSucceeds(updateDoc(doc(asUser('alice'), 'issueComments/ic1'), { text: 'Edited' }));
-  await assertFails(updateDoc(doc(asUser('alice'), 'issueComments/ic1'), { issueId: 'other' }));
-  await assertFails(updateDoc(doc(asUser('bob'), 'issueComments/ic1'), { text: 'Hacked' }));
-  await assertFails(updateDoc(doc(asUser('root'), 'issueComments/ic1'), { text: 'Admin edit' }));
+test('nobody can read or change someone else\'s side pane', async () => {
+  await assertSucceeds(setDoc(doc(asUser('bob'), 'sidePanes/bob'), { pinned: ['proj1'], seen: ['proj1'] }));
+  await assertFails(getDoc(doc(asUser('alice'), 'sidePanes/bob')));
+  await assertFails(setDoc(doc(asUser('alice'), 'sidePanes/bob'), { pinned: [], seen: [] }));
+  await assertFails(deleteDoc(doc(asUser('root'), 'sidePanes/bob')));
+  await assertFails(getDoc(doc(signedOut(), 'sidePanes/bob')));
 });
-test('author or admin can delete an issue comment, others cannot', async () => {
-  await seedIssueComment();
-  await assertFails(deleteDoc(doc(asUser('bob'), 'issueComments/ic1')));
-  await assertSucceeds(deleteDoc(doc(asUser('root'), 'issueComments/ic1')));
-  await seedIssueComment();
-  await assertSucceeds(deleteDoc(doc(asUser('alice'), 'issueComments/ic1')));
+test('a side pane holds at most 5 projects', async () => {
+  const db = asUser('bob');
+  await assertSucceeds(setDoc(doc(db, 'sidePanes/bob'), { pinned: ['a', 'b', 'c', 'd', 'e'], seen: ['a', 'b', 'c', 'd', 'e', 'f'] }));
+  await assertFails(setDoc(doc(db, 'sidePanes/bob'), { pinned: ['a', 'b', 'c', 'd', 'e', 'f'], seen: [] }));
 });
-test('a banned member cannot read or write issue comments', async () => {
-  await seedIssueComment();
-  await env.withSecurityRulesDisabled(async (ctx) => {
-    await setDoc(doc(ctx.firestore(), 'bans/alice'), savedBan);
-  });
-  const db = asUser('alice');
-  await assertFails(getDoc(doc(db, 'issueComments/ic1')));
-  await assertFails(setDoc(doc(db, 'issueComments/ic2'), issueComment('alice')));
-  await assertFails(deleteDoc(doc(db, 'issueComments/ic1')));
+test('side pane validation: both lists, and nothing else', async () => {
+  const db = asUser('bob');
+  await assertFails(setDoc(doc(db, 'sidePanes/bob'), { pinned: [] }));
+  await assertFails(setDoc(doc(db, 'sidePanes/bob'), { pinned: 'proj1', seen: [] }));
+  await assertFails(setDoc(doc(db, 'sidePanes/bob'), { pinned: [], seen: 'proj1' }));
+  await assertFails(setDoc(doc(db, 'sidePanes/bob'), { pinned: [], seen: [], extra: true }));
 });
 
 // ---- public chat rooms ----

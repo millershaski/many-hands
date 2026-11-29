@@ -1,6 +1,6 @@
 # Many Hands
 
-A volunteer coordination Progressive Web App. A community shares member profiles, issues, tasks, and comments, and can see at a glance which tasks still need someone.
+A volunteer coordination Progressive Web App. A community shares member profiles, projects, tasks, and comments, and can see at a glance which tasks still need someone.
 
 Built with Vite, React, React Router (HashRouter), Firebase Authentication, and Cloud Firestore. There is no custom server: `firestore.rules` is what enforces ownership. It is hosted on GitHub Pages.
 
@@ -86,8 +86,8 @@ Open the site in two separate browser profiles, or one normal window and one pri
 | As A, create | As B, check that |
 | --- | --- |
 | Nothing extra | **Members > A** shows no Edit button and says "Only A can edit this profile." |
-| An issue | The issue shows no Delete button. Anyone can still edit it and add tasks to it. |
-| A task assigned to A | The task shows no status control, Edit, or Delete, and says "Only A can edit, update or delete this task." |
+| A project | The project shows no Mark complete, Edit or Delete. B can still add tasks and subprojects to it. |
+| A task assigned to A | B sees no status control, Edit or Delete, and a note that only A and whoever set the task up can change it. |
 | A comment on that task | The comment has no Edit or Delete. B can still add their own comment and edit it. |
 | An unassigned task | **Take this task** works and assigns it to B. |
 
@@ -97,7 +97,7 @@ Also confirm that the browser offers to install the app, and that it still opens
 
 ### 7. Make yourself an admin
 
-Admins get an **Admin** tab where they can kick members and edit or delete any issue. For safety, admins can only be added in the Firebase console, never from the app.
+Admins get an **Admin** tab where they can kick members and edit, complete or delete any project. For safety, admins can only be added in the Firebase console, never from the app.
 
 1. In the Firebase console, open **Authentication > Users** and copy the person's **User UID**.
 2. Open **Firestore Database > Data**, click **Start collection**, and name it `admins`.
@@ -154,10 +154,10 @@ npm run preview
 | Collection | Fields |
 | --- | --- |
 | `members/{uid}` | `name`, `email`, `phone` (optional: `''` if not given), `createdAt` |
-| `issues/{id}` | `title`, `description`, `status` (`open`, `in_progress`, `resolved`), `dueDate` (optional: a `YYYY-MM-DD` day or `null`), `ownerId`, `createdAt` |
-| `tasks/{id}` | `issueId`, `title`, `description`, `status` (`todo`, `doing`, `done`), `assigneeId` (a uid or `null`), `dueDate` (optional: a `YYYY-MM-DD` day or `null`), `createdBy`, `createdAt` |
+| `projects/{id}` | `name` (1–80 characters), `description` (0–2000), `parentId` (the project it's a subproject of, or `null`), `status` (`active`, `completed`), `createdBy`, `createdAt` |
+| `tasks/{id}` | `projectId`, `parentId` (the task it's a subtask of, in the same project, or `null`), `title`, `description`, `status` (`todo`, `doing`, `done`), `assigneeId` (a uid or `null`), `dueDate` (optional: a `YYYY-MM-DD` day or `null`), `createdBy`, `createdAt` |
 | `comments/{id}` | `taskId`, `authorId`, `text`, `createdAt` |
-| `issueComments/{id}` | `issueId`, `authorId`, `text`, `createdAt`. Discussion on an issue as a whole. |
+| `sidePanes/{uid}` | `pinned` (up to 5 project ids shown in that member's side pane), `seen` (every project id the list has already considered). Only the member can read or write it. |
 | `chatRooms/{id}` | `name` (1–60 characters), `description` (0–280), `createdBy`, `createdAt`. Public chat rooms. |
 | `chatRooms/{id}/messages/{id}` | `senderId`, `text` (1–2000 characters), `createdAt` |
 | `admins/{uid}` | No fields needed. Added in the console only. |
@@ -176,12 +176,18 @@ The UI expects the database owner to add:
 
 `conversationId` is the two participant UIDs sorted lexically, URI-encoded (with `~` encoded as `%7E`), then joined with `~`. The database rules must restrict reads to active participants, validate participants and sender identity, make message documents immutable, and require each message creation and conversation-summary update to happen atomically. Until those collections and rules exist, the in-app chat UI will not be able to read or send messages.
 
-### Issue discussion and community chat
+### Projects, subprojects, tasks and subtasks
 
-Each issue page has a **Discussion** section for talking about the issue as a whole (task comments stay on each task). Anyone can comment; the author can edit or delete their comment, and admins can delete any.
+A **project** is a collection of tasks. A project can have **subprojects**, which are projects of their own that must all be completed before the parent project can be. A completed project can't get new subprojects, and a subproject can't be reopened while its parent is completed. Any member can start a project or subproject; its creator or an admin can rename, complete, reopen or delete it.
+
+Every **task** belongs to a project. A task can have **subtasks**, which are tasks too and can have their own subtasks. A task can be moved under another task in the same project, or back to the top. Anyone can add tasks and subtasks and take one nobody holds. A task can be edited by whoever holds it and by whoever created it, the task above it, or its project. Deleting it is limited to those creators and admins, because everything under it goes too.
+
+On wide screens, the side pane lists up to 5 of your projects. New projects are added to it automatically while it has room, and each project's page has a button to add it or remove it. The list is per member and follows you across devices.
+
+### Community chat
 
 **Chat** in the main navigation holds public rooms every member can read and post in. The **General** room is built in (its id is `general` and it has no document, so it always exists and can't be closed). Members can start new rooms; a room's creator or an admin can close it. Senders can delete their own messages and admins can delete any message. Messages can't be edited.
 
 ## Known limitation
 
-Firestore rules can't delete child documents. The UI blocks deleting an issue that still has tasks. Comments on a deleted task stay in the database, but the app only ever loads comments for a task that exists, so they never show up.
+Firestore rules can't delete child documents. Deleting a project or task only deletes that one document: its subprojects, tasks, subtasks and comments stay in the database, but the app hides anything whose project or parent no longer exists, so they never show up.

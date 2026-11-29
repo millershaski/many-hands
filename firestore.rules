@@ -108,41 +108,74 @@ service cloud.firestore {
       allow delete: if active() && (memberId == uid() || (isAdmin() && !adminId(memberId)));
     }
 
-    // ---- issues/{id} ----
-    // Everyone can read and edit an issue's content and add tasks to it. Only the owner or an admin can delete it.
-    // editorIds and editableByAll are left over from a removed permission feature: still accepted on old docs, never on new ones.
-    function validIssue() {
-      return incoming().keys().hasAll(['title', 'description', 'status', 'ownerId', 'createdAt'])
-        && incoming().keys().hasOnly(['title', 'description', 'status', 'ownerId', 'createdAt', 'dueDate', 'editorIds', 'editableByAll'])
-        && validDueDate()
-        && isText(incoming().title, 1, 120)
-        && isText(incoming().description, 0, 2000)
-        && incoming().status in ['open', 'in_progress', 'resolved'];
+    // ---- projects/{id} ----
+    // A project is a collection of tasks. A subproject sits under a project (parentId) and has to be
+    // completed before its parent can be. The app checks that last part; the rules make sure a
+    // completed project never gets open subprojects: none can be added or reopened under it.
+    // Deleting a project hides everything under it in the app, so nothing else has to be deleted.
+    function projectDoc(id) {
+      return get(/databases/$(database)/documents/projects/$(id)).data;
     }
-    // Nobody can touch the ownership fields or the leftover permission fields after creation.
-    function isContentEdit() {
-      return incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'status', 'dueDate']);
+    function projectExists(id) {
+      return id is string && exists(/databases/$(database)/documents/projects/$(id));
+    }
+    function validProject() {
+      return hasExactly(['name', 'description', 'parentId', 'status', 'createdBy', 'createdAt'])
+        && isText(incoming().name, 1, 80)
+        && isText(incoming().description, 0, 2000)
+        && incoming().status in ['active', 'completed'];
+    }
+    // A subproject can only be open while the project above it is.
+    function parentAllowsOpen() {
+      return incoming().parentId == null || projectDoc(incoming().parentId).status == 'active';
     }
 
-    match /issues/{issueId} {
+    match /projects/{projectId} {
       allow read: if active();
-      allow create: if active() && validIssue() && createdNow() && incoming().ownerId == uid()
-        && !('editorIds' in incoming()) && !('editableByAll' in incoming());
-      allow update: if active() && validIssue() && unchanged('ownerId') && unchanged('createdAt') && isContentEdit();
-      allow delete: if active() && (existing().ownerId == uid() || isAdmin());
+      allow create: if active() && validProject() && createdNow()
+        && incoming().createdBy == uid()
+        && incoming().status == 'active'
+        && (incoming().parentId == null || (projectExists(incoming().parentId) && parentAllowsOpen()));
+      // The creator or an admin can rename, complete or reopen it. It can't move to another parent.
+      allow update: if active() && (existing().createdBy == uid() || isAdmin())
+        && validProject()
+        && unchanged('parentId') && unchanged('createdBy') && unchanged('createdAt')
+        && (incoming().status == 'completed' || parentAllowsOpen());
+      allow delete: if active() && (existing().createdBy == uid() || isAdmin());
     }
 
     // ---- tasks/{id} ----
+    // Every task belongs to a project. A subtask is a task with a parentId: the task it sits under,
+    // in the same project. Subtasks can have subtasks of their own.
+    function taskDoc(id) {
+      return get(/databases/$(database)/documents/tasks/$(id)).data;
+    }
+    function taskExists(id) {
+      return id is string && exists(/databases/$(database)/documents/tasks/$(id));
+    }
     function validTask() {
-      return incoming().keys().hasAll(['issueId', 'title', 'description', 'status', 'assigneeId', 'createdBy', 'createdAt'])
-        && incoming().keys().hasOnly(['issueId', 'title', 'description', 'status', 'assigneeId', 'createdBy', 'createdAt', 'dueDate'])
+      return incoming().keys().hasAll(['projectId', 'parentId', 'title', 'description', 'status', 'assigneeId', 'createdBy', 'createdAt'])
+        && incoming().keys().hasOnly(['projectId', 'parentId', 'title', 'description', 'status', 'assigneeId', 'createdBy', 'createdAt', 'dueDate'])
         && validDueDate()
-        && incoming().issueId is string
+        && incoming().projectId is string
         && isText(incoming().title, 1, 120)
         && isText(incoming().description, 0, 2000)
         && incoming().status in ['todo', 'doing', 'done']
         && (incoming().assigneeId == null
             || (incoming().assigneeId is string && memberExists(incoming().assigneeId)));
+    }
+    // The task above has to exist, be in the same project, and not be the task itself.
+    function validParent(taskId) {
+      return incoming().parentId == null
+        || (incoming().parentId != taskId
+            && taskExists(incoming().parentId)
+            && taskDoc(incoming().parentId).projectId == incoming().projectId);
+    }
+    // Whoever created the task, the task above it, or its project.
+    function oversees(task) {
+      return task.createdBy == uid()
+        || (task.parentId != null && taskExists(task.parentId) && taskDoc(task.parentId).createdBy == uid())
+        || (projectExists(task.projectId) && projectDoc(task.projectId).createdBy == uid());
     }
     // Claim: an unassigned task, taken by the signed-in user, with nothing else touched.
     function isClaim() {
@@ -156,32 +189,23 @@ service cloud.firestore {
         && incoming().assigneeId == null
         && incoming().diff(existing()).affectedKeys().hasOnly(['assigneeId']);
     }
-
-    // The owner of the issue a task belongs to.
-    function ownsTaskIssue() {
-      let issuePath = /databases/$(database)/documents/issues/$(existing().issueId);
-      return exists(issuePath) && get(issuePath).data.ownerId == uid();
-    }
-    // Issue owner: can edit any task on their issue, except who created it and which issue it belongs to.
-    function isOwnerEdit() {
-      return ownsTaskIssue() && validTask()
-        && unchanged('issueId') && unchanged('createdBy') && unchanged('createdAt');
+    // The holder and the overseers can change anything except who made it, when, and its project.
+    // That includes moving it under another task in the same project.
+    function isEdit(taskId) {
+      return (existing().assigneeId == uid() || oversees(existing()))
+        && validTask() && validParent(taskId)
+        && unchanged('projectId') && unchanged('createdBy') && unchanged('createdAt');
     }
 
     match /tasks/{taskId} {
       allow read: if active();
-      allow create: if active() && validTask() && createdNow()
+      // Anyone can add a task or subtask to any project.
+      allow create: if active() && validTask() && validParent(taskId) && createdNow()
         && incoming().createdBy == uid()
-        && exists(/databases/$(database)/documents/issues/$(incoming().issueId));
-      allow update: if active() && (
-        isClaim()
-        || isAdminRelease()
-        || isOwnerEdit()
-        || (existing().assigneeId == uid() && validTask()
-            && unchanged('issueId') && unchanged('createdBy') && unchanged('createdAt'))
-      );
-      // Admins can delete tasks so they can delete an issue together with its tasks.
-      allow delete: if active() && (existing().assigneeId == uid() || ownsTaskIssue() || isAdmin());
+        && projectExists(incoming().projectId);
+      allow update: if active() && (isClaim() || isAdminRelease() || isEdit(taskId));
+      // Deleting hides every subtask below it, so the holder alone can't. Admins always can.
+      allow delete: if active() && (oversees(existing()) || isAdmin());
     }
 
     // ---- comments/{id} ----
@@ -312,23 +336,15 @@ service cloud.firestore {
       }
     }
 
-    // ---- issueComments/{id} ----
-    // Comments on an issue as a whole. Same shape and rules as task comments, keyed by issueId.
-    // Admins can also delete them, to keep shared discussion civil.
-    function validIssueComment() {
-      return hasExactly(['issueId', 'authorId', 'text', 'createdAt'])
-        && incoming().issueId is string
-        && isText(incoming().text, 1, 2000);
-    }
-
-    match /issueComments/{commentId} {
-      allow read: if active();
-      allow create: if active() && validIssueComment() && createdNow()
-        && incoming().authorId == uid()
-        && exists(/databases/$(database)/documents/issues/$(incoming().issueId));
-      allow update: if active() && existing().authorId == uid() && validIssueComment()
-        && unchanged('issueId') && unchanged('authorId') && unchanged('createdAt');
-      allow delete: if active() && (existing().authorId == uid() || isAdmin());
+    // ---- sidePanes/{uid} ----
+    // Each member's own list of up to 5 projects shown in the side pane, and every project
+    // the list has already considered (so new projects are only added automatically once).
+    match /sidePanes/{ownerId} {
+      allow read, delete: if active() && ownerId == uid();
+      allow create, update: if active() && ownerId == uid()
+        && hasExactly(['pinned', 'seen'])
+        && incoming().pinned is list && incoming().pinned.size() <= 5
+        && incoming().seen is list;
     }
 
     // ---- chatRooms/{id} ----

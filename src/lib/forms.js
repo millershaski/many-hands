@@ -1,4 +1,4 @@
-// Unsaved-changes detection for the issue and task forms.
+// Unsaved-changes detection for the project and task forms.
 // Values are compared the way the forms save them: text is trimmed, and
 // empty, null and undefined all mean "nothing", so a field that was only
 // touched (typed into and erased, or given trailing spaces) doesn't count.

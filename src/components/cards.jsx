@@ -2,9 +2,10 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../lib/auth.jsx';
 import { useData } from '../lib/data.jsx';
 import { useAction } from '../lib/errors.js';
-import { issueHealth } from '../lib/health.js';
+import { taskHealth } from '../lib/health.js';
 import { takeTask } from '../lib/api.js';
-import { DueBadge, ErrorNote, HealthBadge, ISSUE_STATUS, LockNote, StatusBadge, firstName } from './ui.jsx';
+import { projectPath, taskPath } from '../lib/paths.js';
+import { DueBadge, ErrorNote, HealthBadge, LockNote, StatusBadge, firstName } from './ui.jsx';
 
 const BAR_COLOR = { Covered: 'var(--covered-fg)', Thin: 'var(--bar-thin)', 'At risk': 'var(--risk-fg)', Orphaned: 'var(--orphan-fg)' };
 
@@ -21,15 +22,22 @@ export function TakeButton({ taskId }) {
   );
 }
 
-export const taskPath = (task) => `/issues/${task.issueId}/tasks/${task.id}`;
+// "3 subtasks, 1 done", or nothing when a task has none.
+function SubtaskCount({ taskId }) {
+  const { subtasksOf } = useData();
+  const subtasks = subtasksOf(taskId);
+  if (!subtasks.length) return null;
+  const done = subtasks.filter((t) => t.status === 'done').length;
+  return <span className="muted-sm">{subtasks.length} {subtasks.length === 1 ? 'subtask' : 'subtasks'}{done ? `, ${done} done` : ''}</span>;
+}
 
-// Unclaimed task card, as used on Home and at the top of the board.
-export function OpenTaskCard({ task, issueTitle, large }) {
+// Unclaimed task or subtask, as on a project's board and in a task's subtask list.
+export function OpenTaskCard({ task }) {
   return (
-    <article className={`card task-card${large ? ' task-card-lg' : ''}`}>
-      {issueTitle && <span className="muted-sm">{issueTitle}</span>}
+    <article className="card task-card">
       <h3><Link to={taskPath(task)} className="stretched">{task.title}</Link></h3>
       {task.description && <p className="clamp muted">{task.description}</p>}
+      <SubtaskCount taskId={task.id} />
       <div className="task-card-foot">
         <StatusBadge status={task.status} />
         <DueBadge item={task} />
@@ -40,7 +48,7 @@ export function OpenTaskCard({ task, issueTitle, large }) {
   );
 }
 
-// Task somebody holds: who holds it, and who can change it.
+// Task somebody holds: who holds it, and what they've done with it.
 export function HeldTaskCard({ task }) {
   const { user } = useAuth();
   const { nameOf } = useData();
@@ -53,6 +61,7 @@ export function HeldTaskCard({ task }) {
         {mine ? <span className="badge tone-accent">Yours</span> : <StatusBadge status={task.status} />}
       </div>
       <DueBadge item={task} />
+      <SubtaskCount taskId={task.id} />
       {mine ? (
         <>
           <span className="muted">{TASK_LABEL[task.status]}</span>
@@ -61,7 +70,7 @@ export function HeldTaskCard({ task }) {
       ) : (
         <>
           <span className="muted">{name}</span>
-          <LockNote>Only {firstName(name)} can edit this.</LockNote>
+          <LockNote>{firstName(name)} holds this one.</LockNote>
         </>
       )}
     </article>
@@ -70,26 +79,31 @@ export function HeldTaskCard({ task }) {
 
 const TASK_LABEL = { todo: 'To do', doing: 'Doing', done: 'Done' };
 
-export function IssueCard({ issue, selected, tinted }) {
+export function ProjectCard({ project, selected, depth = 0 }) {
   const { user } = useAuth();
-  const { tasksFor, nameOf } = useData();
-  const health = issueHealth(tasksFor(issue.id));
-  const owner = issue.ownerId === user.uid ? 'you' : nameOf(issue.ownerId);
+  const { topTasksOf, subprojectsOf, nameOf } = useData();
+  // Like the project's own page: its main tasks. Whoever holds one is on its subtasks too.
+  const health = taskHealth(topTasksOf(project.id));
+  const creator = project.createdBy === user.uid ? 'you' : nameOf(project.createdBy);
   const percent = health.total ? (health.assigned / health.total) * 100 : 0;
+  const subprojects = subprojectsOf(project.id).length;
   return (
     <Link
-      to={`/issues/${issue.id}`}
+      to={projectPath(project.id)}
       aria-current={selected ? 'true' : undefined}
-      className={`card issue-card${tinted ? ' is-tinted' : ''}${selected ? ' is-selected' : ''}`}
+      className={`card project-card${selected ? ' is-selected' : ''}${depth ? ' is-sub' : ''}`}
+      style={depth ? { '--depth': depth } : undefined}
     >
       <div className="row-between">
         <div className="stack-xs">
-          <h3>{issue.title}</h3>
-          <span className="muted">Owner: {owner} · {ISSUE_STATUS[issue.status]}</span>
+          <h3>{project.name}</h3>
+          <span className="muted">
+            By {creator}
+            {subprojects > 0 && ` · ${subprojects} ${subprojects === 1 ? 'subproject' : 'subprojects'}`}
+          </span>
         </div>
-        <HealthBadge label={health.label} />
+        {project.status === 'completed' ? <StatusBadge status="completed" /> : <HealthBadge label={health.label} />}
       </div>
-      <DueBadge item={issue} />
       <div className="bar" aria-hidden="true">
         <div style={{ width: `${percent}%`, background: BAR_COLOR[health.label] }} />
       </div>
@@ -100,16 +114,18 @@ export function IssueCard({ issue, selected, tinted }) {
   );
 }
 
+// One of your tasks, with the project (and task) it's part of.
 export function MyTaskCard({ task }) {
-  const { issues } = useData();
-  const issue = issues.find((i) => i.id === task.issueId);
+  const { projectById, taskById } = useData();
+  const project = projectById.get(task.projectId);
+  const parent = task.parentId ? taskById.get(task.parentId) : null;
   return (
     <Link to={taskPath(task)} className="card my-task">
       <div className="row-between">
         <h3>{task.title}</h3>
         <StatusBadge status={task.status} />
       </div>
-      <span className="muted">{issue?.title || 'Issue removed'}</span>
+      <span className="muted">{project?.name}{parent && ` › ${parent.title}`}</span>
       <DueBadge item={task} />
     </Link>
   );

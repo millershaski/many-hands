@@ -4,7 +4,9 @@ import { useAuth } from '../lib/auth.jsx';
 import { useComments, useData } from '../lib/data.jsx';
 import { useAction } from '../lib/errors.js';
 import { addComment, deleteComment, deleteTask, updateComment, updateTask } from '../lib/api.js';
-import { TakeButton } from '../components/cards.jsx';
+import { canDeleteTask, canEditTask, descendantIds } from '../lib/hierarchy.js';
+import { projectPath, taskPath } from '../lib/paths.js';
+import { HeldTaskCard, OpenTaskCard, TakeButton } from '../components/cards.jsx';
 import { Avatar, ConfirmRow, DueBadge, ErrorNote, LockNote, Modal, StatusBadge, StatusSelect, firstName, formatWhen } from '../components/ui.jsx';
 
 function Comment({ comment }) {
@@ -126,33 +128,45 @@ function InlineField({ value, label, onSave, multiline = false, required = false
     : <input type="text" {...shared} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />;
 }
 
+// Keyed by task, so moving between a task and its subtasks starts fresh: an open delete
+// confirmation or an error message never carries over to a different task.
 export default function TaskPanel() {
-  const { issueId, taskId } = useParams();
-  const { user } = useAuth();
-  const { tasks, issues, nameOf } = useData();
+  const { projectId, taskId } = useParams();
+  return <Panel key={taskId} projectId={projectId} taskId={taskId} />;
+}
+
+function Panel({ projectId, taskId }) {
+  const { user, isAdmin } = useAuth();
+  const { taskById, projectById, subtasksOf, tasks, nameOf } = useData();
   const navigate = useNavigate();
   const [confirming, setConfirming] = useState(false);
   const { busy, error, run } = useAction();
 
-  const close = () => navigate(`/issues/${issueId}`);
-  const task = tasks.find((t) => t.id === taskId);
-  const issue = issues.find((i) => i.id === issueId);
+  const task = taskById.get(taskId);
+  const project = projectById.get(projectId);
+  const parent = task?.parentId ? taskById.get(task.parentId) : null;
+  // Back goes up one level: to the task above, or to the project.
+  const close = () => navigate(parent ? taskPath(parent) : projectPath(projectId));
 
   if (!task) {
     return (
       <Modal title="Task" variant="panel" closeLabel="‹ Back" onClose={close}>
         <div className="panel-body gone">
           <h1>This task is gone.</h1>
-          <p className="muted">It's no longer on the board.</p>
+          <p className="muted">It, or a task it was part of, may have been deleted.</p>
         </div>
       </Modal>
     );
   }
 
+  const ctx = { uid: user.uid, isAdmin, taskById, projectById };
   const mine = task.assigneeId === user.uid;
-  const issueOwner = issue?.ownerId === user.uid;
-  const canEdit = mine || issueOwner;
+  const canEdit = canEditTask(task, ctx);
+  const canDelete = canDeleteTask(task, ctx);
   const assigneeName = task.assigneeId ? nameOf(task.assigneeId) : null;
+  const subtasks = subtasksOf(task.id);
+  // Everything under it, at any depth, disappears along with it.
+  const below = descendantIds(tasks, task.id).size;
 
   const setStatus = (status) => run(() => updateTask(task.id, { status }));
   const giveBack = () => run(() => updateTask(task.id, { assigneeId: null, status: 'todo' }));
@@ -168,18 +182,29 @@ export default function TaskPanel() {
       variant="panel"
       closeLabel="‹ Back"
       onClose={close}
-      action={canEdit && !confirming && (
+      action={!confirming && (canEdit || canDelete) && (
         <>
-          <Link to="edit" className="textlink">Edit</Link>
-          <button type="button" className="textlink danger" onClick={() => setConfirming(true)}>Delete</button>
+          {canEdit && <Link to="edit" className="textlink">Edit</Link>}
+          {canDelete && <button type="button" className="textlink danger" onClick={() => setConfirming(true)}>Delete</button>}
         </>
       )}
     >
       <div className="panel-body">
         <section aria-label="Task" className="stack">
           {confirming && (
-            <ConfirmRow question="Delete this task for everyone?" busy={busy} onConfirm={remove} onCancel={() => setConfirming(false)} />
+            <ConfirmRow
+              question={below ? `Delete this task and its ${below} ${below === 1 ? 'subtask' : 'subtasks'} for everyone?` : 'Delete this task for everyone?'}
+              busy={busy}
+              onConfirm={remove}
+              onCancel={() => setConfirming(false)}
+            />
           )}
+          <nav aria-label="Part of" className="crumbs crumbs-left">
+            <span>{parent ? 'Subtask of' : 'Part of'}</span>
+            {parent
+              ? <Link to={taskPath(parent)}>{parent.title}</Link>
+              : project && <Link to={projectPath(project.id)}>{project.name}</Link>}
+          </nav>
           {canEdit
             ? <InlineField label="Title" className="field title-field" value={task.title} required maxLength={120} onSave={(title) => run(() => updateTask(task.id, { title }))} />
             : <h1>{task.title}</h1>}
@@ -209,11 +234,22 @@ export default function TaskPanel() {
               : <p className="preline">{task.description || 'No description yet.'}</p>}
           </div>
           <ErrorNote>{error}</ErrorNote>
-          {!issueOwner && !mine && task.assigneeId && (
-            <div className="lock-box"><LockNote>Only {firstName(assigneeName)} can edit, update or delete this task.</LockNote></div>
+          {!canEdit && task.assigneeId && (
+            <div className="lock-box"><LockNote>{firstName(assigneeName)} holds this task, so only they and whoever set it up can change it.</LockNote></div>
           )}
-          {!issueOwner && !task.assigneeId && (
-            <div className="lock-box"><LockNote>Whoever takes this task can edit or delete it.</LockNote></div>
+          {!canEdit && !task.assigneeId && (
+            <div className="lock-box"><LockNote>Whoever takes this task can edit it.</LockNote></div>
+          )}
+        </section>
+        <section aria-labelledby="h-subtasks" className="subtask-list">
+          <div className="subtask-list-head">
+            <h2 id="h-subtasks">Subtasks{subtasks.length > 0 && <span className="group-count"> {subtasks.length}</span>}</h2>
+            <Link to="subtasks/new" className="pill pill-sm">Add a subtask</Link>
+          </div>
+          {subtasks.length ? (
+            subtasks.map((t) => (t.assigneeId ? <HeldTaskCard key={t.id} task={t} /> : <OpenTaskCard key={t.id} task={t} />))
+          ) : (
+            <p className="group-empty">No subtasks. Break this task into smaller steps by adding one.</p>
           )}
         </section>
         <Comments taskId={task.id} />
@@ -222,3 +258,4 @@ export default function TaskPanel() {
     </Modal>
   );
 }
+

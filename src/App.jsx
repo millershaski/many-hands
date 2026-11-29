@@ -7,9 +7,9 @@ import Layout from './components/Layout.jsx';
 import { Loading, Logo } from './components/ui.jsx';
 import AuthPage, { FinishProfile } from './pages/Auth.jsx';
 import Home from './pages/Home.jsx';
-import IssuesPage from './pages/Issues.jsx';
-import IssueDetail from './pages/IssueDetail.jsx';
-import IssueForm from './pages/IssueForm.jsx';
+import ProjectsPage from './pages/Projects.jsx';
+import ProjectDetail from './pages/ProjectDetail.jsx';
+import ProjectForm from './pages/ProjectForm.jsx';
 import TaskPanel from './pages/TaskPanel.jsx';
 import TaskForm from './pages/TaskForm.jsx';
 import CalendarPage from './pages/Calendar.jsx';
@@ -37,13 +37,15 @@ function Gate() {
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<Home />} />
-            <Route path="issues" element={<IssuesPage />}>
-              <Route path="new" element={<IssueForm />} />
-              <Route path=":issueId" element={<IssueDetail />}>
-                <Route path="edit" element={<IssueForm />} />
-                <Route path="tasks/new" element={<TaskForm />} />
+            <Route path="projects" element={<ProjectsPage />}>
+              <Route path="new" element={<ProjectForm />} />
+              <Route path=":projectId" element={<ProjectDetail />}>
+                <Route path="edit" element={<ProjectForm mode="edit" />} />
+                <Route path="subprojects/new" element={<ProjectForm mode="sub" />} />
+                <Route path="tasks/new" element={<TaskForm mode="new" />} />
                 <Route path="tasks/:taskId" element={<TaskPanel />}>
-                  <Route path="edit" element={<TaskForm />} />
+                  <Route path="edit" element={<TaskForm mode="edit" />} />
+                  <Route path="subtasks/new" element={<TaskForm mode="sub" />} />
                 </Route>
               </Route>
             </Route>

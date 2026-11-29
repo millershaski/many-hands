@@ -1,34 +1,45 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { filterIssues, filterMembers } from '../src/lib/filter.js';
+import { filterMembers, filterProjects, indentsSubprojects } from '../src/lib/filter.js';
 
-const issues = [
-  { id: 1, title: 'Fix the park benches', description: 'Two are broken', status: 'open' },
-  { id: 2, title: 'Food drive', description: 'Collect cans at the park', status: 'in_progress' },
-  { id: 3, title: 'Paint the fence', description: '', status: 'resolved' },
+const row = (id, name, description, status, depth = 0) => ({ item: { id, name, description, status }, depth });
+const projects = [
+  row(1, 'Fix the park benches', 'Two are broken', 'active'),
+  row(2, 'Food drive', 'Collect cans at the park', 'active', 1),
+  row(3, 'Paint the fence', '', 'completed'),
 ];
-const ids = (list) => list.map((i) => i.id);
+const ids = (list) => list.map((r) => r.item.id);
 
-test('active view hides resolved issues by default', () => {
-  assert.deepEqual(ids(filterIssues(issues)), [1, 2]);
+test('active view hides completed projects by default', () => {
+  assert.deepEqual(ids(filterProjects(projects)), [1, 2]);
 });
-test('resolved view shows only resolved issues', () => {
-  assert.deepEqual(ids(filterIssues(issues, { view: 'resolved' })), [3]);
+test('completed view shows only completed projects', () => {
+  assert.deepEqual(ids(filterProjects(projects, { view: 'completed' })), [3]);
 });
-test('all view shows everything', () => {
-  assert.deepEqual(ids(filterIssues(issues, { view: 'all' })), [1, 2, 3]);
+test('all view shows everything, in tree order with depths kept', () => {
+  assert.deepEqual(filterProjects(projects, { view: 'all' }), projects);
 });
-test('search matches title or description, case-insensitive', () => {
-  assert.deepEqual(ids(filterIssues(issues, { view: 'all', search: 'PARK' })), [1, 2]);
+test('search matches name or description, case-insensitive', () => {
+  assert.deepEqual(ids(filterProjects(projects, { view: 'all', search: 'PARK' })), [1, 2]);
 });
 test('every search word must match', () => {
-  assert.deepEqual(ids(filterIssues(issues, { view: 'all', search: 'park cans' })), [2]);
+  assert.deepEqual(ids(filterProjects(projects, { view: 'all', search: 'park cans' })), [2]);
 });
 test('blank search ignores whitespace', () => {
-  assert.deepEqual(ids(filterIssues(issues, { view: 'all', search: '   ' })), [1, 2, 3]);
+  assert.deepEqual(ids(filterProjects(projects, { view: 'all', search: '   ' })), [1, 2, 3]);
 });
 test('missing description does not crash', () => {
-  assert.deepEqual(ids(filterIssues([{ id: 4, title: 'X', status: 'open' }], { search: 'x' })), [4]);
+  assert.deepEqual(ids(filterProjects([{ item: { id: 4, name: 'X', status: 'active' }, depth: 0 }], { search: 'x' })), [4]);
+});
+
+test('subprojects are indented in the active and all views', () => {
+  assert.equal(indentsSubprojects(), true);
+  assert.equal(indentsSubprojects({ view: 'active' }), true);
+  assert.equal(indentsSubprojects({ view: 'all', search: '  ' }), true);
+});
+test('subprojects are not indented while searching or in the completed view', () => {
+  assert.equal(indentsSubprojects({ view: 'all', search: 'park' }), false);
+  assert.equal(indentsSubprojects({ view: 'completed' }), false);
 });
 
 // ---- Member search ----

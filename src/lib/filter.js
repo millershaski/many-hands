@@ -1,15 +1,21 @@
-// Issue list filtering: a status view plus a text search over title and description.
-export const ISSUE_VIEWS = { active: 'Active', resolved: 'Resolved', all: 'All' };
+// Project list filtering: a status view plus a text search over name and description.
+// Takes rows from tree() in hierarchy.js ({ item, depth }), so subprojects stay under their parents.
+export const PROJECT_VIEWS = { active: 'Active', completed: 'Completed', all: 'All' };
 
-export function filterIssues(issues, { view = 'active', search = '' } = {}) {
+export function filterProjects(rows, { view = 'active', search = '' } = {}) {
   const words = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  return issues.filter((issue) => {
-    if (view === 'active' && issue.status === 'resolved') return false;
-    if (view === 'resolved' && issue.status !== 'resolved') return false;
-    const text = `${issue.title || ''} ${issue.description || ''}`.toLowerCase();
+  return rows.filter(({ item }) => {
+    if (view === 'active' && item.status === 'completed') return false;
+    if (view === 'completed' && item.status !== 'completed') return false;
+    const text = `${item.name || ''} ${item.description || ''}`.toLowerCase();
     return words.every((word) => text.includes(word));
   });
 }
+
+// Subprojects are indented under their parents, unless a parent may be filtered out: while
+// searching, or among completed ones (an active project can have completed subprojects, but a
+// completed project never has active ones, so the active view always keeps the parents).
+export const indentsSubprojects = ({ view = 'active', search = '' } = {}) => !search.trim() && view !== 'completed';
 
 // Member search over name, email and phone. Case-insensitive, and every word must match.
 // A word made only of digits and phone punctuation also matches by digits, so

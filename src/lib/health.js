@@ -1,7 +1,8 @@
 import { bySoonestDue } from './dates.js';
 
-// Issue health, computed client-side from an issue's tasks. Text is always shown, never color alone.
-export function issueHealth(tasks) {
+// Health of a set of tasks (a project's tasks, or a task's subtasks), computed client-side.
+// Text is always shown, never color alone.
+export function taskHealth(tasks) {
   const total = tasks.length;
   const unassigned = tasks.filter((t) => !t.assigneeId).length;
   const assigned = total - unassigned;
