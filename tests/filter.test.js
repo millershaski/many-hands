@@ -10,36 +10,31 @@ const projects = [
 ];
 const ids = (list) => list.map((r) => r.item.id);
 
-test('active view hides completed projects by default', () => {
-  assert.deepEqual(ids(filterProjects(projects)), [1, 2]);
-});
-test('completed view shows only completed projects', () => {
-  assert.deepEqual(ids(filterProjects(projects, { view: 'completed' })), [3]);
-});
-test('all view shows everything, in tree order with depths kept', () => {
-  assert.deepEqual(filterProjects(projects, { view: 'all' }), projects);
+test('every project shows, active and completed, in tree order with depths kept', () => {
+  assert.deepEqual(filterProjects(projects), projects);
 });
 test('search matches name or description, case-insensitive', () => {
-  assert.deepEqual(ids(filterProjects(projects, { view: 'all', search: 'PARK' })), [1, 2]);
+  assert.deepEqual(ids(filterProjects(projects, 'PARK')), [1, 2]);
+});
+test('search finds completed projects too', () => {
+  assert.deepEqual(ids(filterProjects(projects, 'fence')), [3]);
 });
 test('every search word must match', () => {
-  assert.deepEqual(ids(filterProjects(projects, { view: 'all', search: 'park cans' })), [2]);
+  assert.deepEqual(ids(filterProjects(projects, 'park cans')), [2]);
 });
 test('blank search ignores whitespace', () => {
-  assert.deepEqual(ids(filterProjects(projects, { view: 'all', search: '   ' })), [1, 2, 3]);
+  assert.deepEqual(ids(filterProjects(projects, '   ')), [1, 2, 3]);
 });
 test('missing description does not crash', () => {
-  assert.deepEqual(ids(filterProjects([{ item: { id: 4, name: 'X', status: 'active' }, depth: 0 }], { search: 'x' })), [4]);
+  assert.deepEqual(ids(filterProjects([{ item: { id: 4, name: 'X', status: 'active' }, depth: 0 }], 'x')), [4]);
 });
 
-test('subprojects are indented in the active and all views', () => {
+test('subprojects are indented under their parents when not searching', () => {
   assert.equal(indentsSubprojects(), true);
-  assert.equal(indentsSubprojects({ view: 'active' }), true);
-  assert.equal(indentsSubprojects({ view: 'all', search: '  ' }), true);
+  assert.equal(indentsSubprojects('  '), true);
 });
-test('subprojects are not indented while searching or in the completed view', () => {
-  assert.equal(indentsSubprojects({ view: 'all', search: 'park' }), false);
-  assert.equal(indentsSubprojects({ view: 'completed' }), false);
+test('subprojects are not indented while searching', () => {
+  assert.equal(indentsSubprojects('park'), false);
 });
 
 // ---- Member search ----

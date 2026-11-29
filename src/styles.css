@@ -77,6 +77,8 @@ button:disabled { cursor: default; opacity: 0.6; }
 .pill-lg { min-height: 52px; }
 .pill-sm { min-height: var(--tap); padding: 0 var(--space-5); font-size: 15px; }
 .pill-danger, .pill-danger:hover { background: var(--danger); color: var(--on-danger); font-weight: 600; }
+/* A round button holding just an icon, like "+". Give it an aria-label, since there's no text. */
+.pill.pill-icon { width: var(--tap); height: var(--tap); padding: 0; }
 .pill-plain, .pill-plain:hover { background: var(--surface-raised); color: var(--ink); font-weight: 600; }
 .textlink {
   display: inline-flex;
@@ -625,6 +627,7 @@ textarea.field { padding: var(--space-3) var(--space-4); line-height: 1.4; resiz
   .hero-list .lede { font-size: 16px; }
   .hero-list .hero-actions { margin-top: var(--space-2); }
   .hero-list .pill { min-height: var(--tap); padding: 0 var(--space-5); font-size: 15px; }
+  .hero-list .pill.pill-icon { padding: 0; }
   .list-tools { padding: 0; }
   .md-cards { gap: var(--space-3); padding: 0; background: none; }
   .md-cards .project-card { padding: var(--space-5); border-radius: var(--radius-card-sm); background: var(--card-tint); }
