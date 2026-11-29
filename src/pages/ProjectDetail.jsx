@@ -10,13 +10,14 @@ import {
   canManageProject,
   completeBlocker,
   descendantIds,
+  projectTaskRows,
   reopenBlocker,
 } from '../lib/hierarchy.js';
 import { projectPath } from '../lib/paths.js';
 import { isPinned, togglePin } from '../lib/side-pane.js';
 import { deleteProject, saveSidePane, updateProject } from '../lib/api.js';
 import { TopBar } from '../components/Layout.jsx';
-import { HeldTaskCard, OpenTaskCard, ProjectCard } from '../components/cards.jsx';
+import { ProjectCard, TaskRow } from '../components/cards.jsx';
 import { Avatar, ConfirmRow, ErrorNote, HealthBadge, Icons, StatusBadge } from '../components/ui.jsx';
 
 const scrollTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
@@ -36,22 +37,6 @@ function HealthRing({ assigned, total }) {
         <span className="ring-number">{assigned}</span>
         <span>of {total} {total === 1 ? 'task has' : 'tasks have'} someone</span>
       </div>
-    </div>
-  );
-}
-
-function Group({ id, title, chip, tasks, empty, open }) {
-  return (
-    <div id={id} className="group">
-      <div className="group-head">
-        <h3>{title} <span className="group-count">{tasks.length}</span></h3>
-        <HealthBadge label={chip} />
-      </div>
-      {tasks.length ? (
-        tasks.map((task) => (open ? <OpenTaskCard key={task.id} task={task} /> : <HeldTaskCard key={task.id} task={task} />))
-      ) : (
-        <p className="group-empty">{empty}</p>
-      )}
     </div>
   );
 }
@@ -82,6 +67,7 @@ function ProjectPage({ projectId }) {
   }
 
   const tasks = topTasksOf(project.id);
+  const taskRows = projectTaskRows(allTasks, project.id);
   const health = taskHealth(tasks);
   const groups = groupTasks(tasks);
   const subprojects = subprojectsOf(project.id);
@@ -153,7 +139,7 @@ function ProjectPage({ projectId }) {
             <Link to={`${projectPath(project.id)}/subprojects/new`} className="pill pill-plain">Add a subproject</Link>
           )}
           {groups.unclaimed.length > 0 && (
-            <button type="button" className="textlink" onClick={() => scrollTo('group-unclaimed')}>See what still needs someone<Icons.chevron /></button>
+            <button type="button" className="textlink" onClick={() => scrollTo('project-tasks')}>See what still needs someone<Icons.chevron /></button>
           )}
         </div>
         {!confirming && (
@@ -188,9 +174,9 @@ function ProjectPage({ projectId }) {
             ))}
           </p>
           <div className="tiles">
-            <button type="button" className="tile" onClick={() => scrollTo('group-doing')}><span className="tile-n">{started}</span><span>Covered</span></button>
-            <button type="button" className="tile" onClick={() => scrollTo('group-todo')}><span className="tile-n">{groups.todo.length}</span><span>Thin</span></button>
-            <button type="button" className="tile" onClick={() => scrollTo('group-unclaimed')}><span className="tile-n">{groups.unclaimed.length}</span><span>Unclaimed</span></button>
+            <div className="tile"><span className="tile-n">{started}</span><span>Covered</span></div>
+            <div className="tile"><span className="tile-n">{groups.todo.length}</span><span>Thin</span></div>
+            <div className="tile"><span className="tile-n">{groups.unclaimed.length}</span><span>Unclaimed</span></div>
           </div>
         </div>
       </section>
@@ -212,28 +198,18 @@ function ProjectPage({ projectId }) {
         </section>
       )}
 
-      <section aria-label="Tasks by status" className="board">
-        <div className="section-head">
-          <h2 className="headline">Who's on what.</h2>
-          <p className="sub">Take a task and it's yours. Open a task to see its subtasks.</p>
-        </div>
-        <div className="board-grid">
-          <Group id="group-unclaimed" title="Unclaimed" chip="Unclaimed" tasks={groups.unclaimed} open empty="Nothing here. Every task has someone." />
-          <Group id="group-todo" title="To do" chip="Thin" tasks={groups.todo} empty="Nobody is waiting to start." />
-          <Group id="group-doing" title="Doing" chip="Covered" tasks={groups.doing} empty="Nothing underway yet." />
-          <Group id="group-done" title="Done" chip="Covered" tasks={groups.done} empty="Nothing finished yet." />
+      <section id="project-tasks" aria-labelledby="h-project-tasks" className="band project-tasks">
+        <div className="band-inner stack-md">
+          <h2 id="h-project-tasks" className="list-heading">Tasks</h2>
+          {taskRows.length ? (
+            <ul className="task-list">
+              {taskRows.map(({ item, depth }) => <TaskRow key={item.id} task={item} depth={depth} />)}
+            </ul>
+          ) : (
+            <p className="empty">No tasks yet. <Link to={`${projectPath(project.id)}/tasks/new`}>Add the first one</Link>.</p>
+          )}
         </div>
       </section>
-
-      <details className="legend">
-        <summary className="textlink">How these labels work</summary>
-        <div className="legend-grid">
-          <div><HealthBadge label="Covered" /><span>Every task has someone. On the board, it marks tasks that are underway or done.</span></div>
-          <div><HealthBadge label="Thin" /><span>Some tasks still need someone. On the board, it marks tasks someone holds but hasn't started.</span></div>
-          <div><HealthBadge label="At risk" /><span>Most tasks still need someone.</span></div>
-          <div><HealthBadge label="Orphaned" /><span>The project has no tasks yet.</span></div>
-        </div>
-      </details>
 
       <Outlet />
     </div>

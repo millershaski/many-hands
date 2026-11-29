@@ -2,7 +2,7 @@
 // With prefers-reduced-motion it does nothing, and the CSS shows everything at once.
 
 const SCROLLED_AT = 120;
-const REVEAL = '.band, .board, .dark-band, .legend';
+const REVEAL = '.band, .dark-band';
 
 export function initMotion() {
   const root = document.documentElement;

@@ -84,6 +84,9 @@ export function tree(items) {
   return rows;
 }
 
+// Every task in a project, in a list with subtasks indented under the task they belong to.
+export const projectTaskRows = (tasks, projectId) => tree(tasks.filter((t) => t.projectId === projectId));
+
 // Where a task can be moved: any task in the same project except itself and the tasks under it.
 export function moveTargets(tasks, task) {
   const below = task.id ? descendantIds(tasks, task.id) : new Set();

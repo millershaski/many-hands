@@ -29,7 +29,7 @@ function SubtaskCount({ taskId }) {
   return <span className="muted-sm">{subtasks.length} {subtasks.length === 1 ? 'subtask' : 'subtasks'}{done ? `, ${done} done` : ''}</span>;
 }
 
-// Unclaimed task or subtask, as on a project's board and in a task's subtask list.
+// Unclaimed subtask, as in a task's subtask list.
 export function OpenTaskCard({ task }) {
   return (
     <article className="card task-card">
@@ -93,6 +93,24 @@ export function ProjectCard({ project, selected, depth = 0 }) {
         {project.status === 'completed' ? <StatusBadge status="completed" /> : <HealthBadge label={health.label} />}
       </div>
     </Link>
+  );
+}
+
+// One line in a project's task list: what it is, where it stands, and who holds it.
+// Subtasks are indented under the task they belong to.
+export function TaskRow({ task, depth = 0 }) {
+  const { user } = useAuth();
+  const { nameOf } = useData();
+  const holder = !task.assigneeId ? 'No one yet' : task.assigneeId === user.uid ? 'You' : nameOf(task.assigneeId);
+  return (
+    <li className={`card task-row${depth ? ' is-sub' : ''}`} style={depth ? { '--depth': depth } : undefined}>
+      <Link to={taskPath(task)} className="stretched task-row-title">{task.title}</Link>
+      <span className="task-row-meta">
+        <StatusBadge status={task.status} />
+        <DueBadge item={task} />
+        <span className="muted-sm">{holder}</span>
+      </span>
+    </li>
   );
 }
 

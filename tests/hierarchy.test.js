@@ -11,6 +11,7 @@ import {
   completeBlocker,
   descendantIds,
   moveTargets,
+  projectTaskRows,
   reopenBlocker,
   tree,
   visibleProjects,
@@ -80,6 +81,22 @@ test('ancestorsOf stops at a loop', () => {
 test('tree lists items depth-first with their depth', () => {
   const projects = [project('a'), project('b'), project('a1', { parentId: 'a' }), project('a1x', { parentId: 'a1' })];
   assert.deepEqual(rows(tree(projects)), [['a', 0], ['a1', 1], ['a1x', 2], ['b', 0]]);
+});
+
+// ---- a project's task list ----
+test('a project lists all its tasks, with subtasks at any depth indented under their task', () => {
+  const tasks = [
+    task('a'),
+    task('b'),
+    task('a1', { parentId: 'a' }),
+    task('a1x', { parentId: 'a1' }),
+    task('other', { projectId: 'p2' }),
+    task('b1', { parentId: 'b' }),
+  ];
+  assert.deepEqual(rows(projectTaskRows(tasks, 'p1')), [['a', 0], ['a1', 1], ['a1x', 2], ['b', 0], ['b1', 1]]);
+});
+test('a project with no tasks lists nothing', () => {
+  assert.deepEqual(projectTaskRows([task('x', { projectId: 'p2' })], 'p1'), []);
 });
 
 // ---- moving a task ----
