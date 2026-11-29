@@ -82,7 +82,7 @@ const TASK_LABEL = { todo: 'To do', doing: 'Doing', done: 'Done' };
 
 // A project in a list: a colored tile matching its badge, its name, and a chevron.
 // A project in a list: its tile, its name and due date, "Completed" once it is, and a chevron.
-export function ProjectCard({ project, selected, depth = 0 }) {
+export function ProjectCard({ project, selected }) {
   const { topTasksOf } = useData();
   const look = projectLook(project);
   const Icon = PROJECT_ICON[look.icon];
@@ -92,8 +92,7 @@ export function ProjectCard({ project, selected, depth = 0 }) {
     <Link
       to={projectPath(project.id)}
       aria-current={selected ? 'true' : undefined}
-      className={`card project-card${selected ? ' is-selected' : ''}${depth ? ' is-sub' : ''}`}
-      style={depth ? { '--depth': depth } : undefined}
+      className={`card project-card${selected ? ' is-selected' : ''}`}
     >
       <span className={`project-tile tone-${look.tone}`} aria-hidden="true"><Icon /></span>
       <span className="project-card-text">

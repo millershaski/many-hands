@@ -8,6 +8,7 @@ import {
   canEditTask,
   canManageProject,
   childrenOf,
+  collapsibleRows,
   completeBlocker,
   descendantIds,
   moveTargets,
@@ -97,6 +98,28 @@ test('a project lists all its tasks, with subtasks at any depth indented under t
 });
 test('a project with no tasks lists nothing', () => {
   assert.deepEqual(projectTaskRows([task('x', { projectId: 'p2' })], 'p1'), []);
+});
+
+// ---- collapsible project list ----
+const nested = [project('a'), project('b'), project('a1', { parentId: 'a' }), project('a1x', { parentId: 'a1' }), project('a2', { parentId: 'a' })];
+const visible = (open) => collapsibleRows(tree(nested), new Set(open)).map(({ item, depth, hasChildren, open: isOpen }) => [item.id, depth, hasChildren, isOpen]);
+test('everything starts collapsed: only top-level projects show', () => {
+  assert.deepEqual(visible([]), [['a', 0, true, false], ['b', 0, false, false]]);
+});
+test('opening a project shows its subprojects, still collapsed themselves', () => {
+  assert.deepEqual(visible(['a']), [['a', 0, true, true], ['a1', 1, true, false], ['a2', 1, false, false], ['b', 0, false, false]]);
+});
+test('opening a subproject too shows the next level', () => {
+  assert.deepEqual(visible(['a', 'a1']), [['a', 0, true, true], ['a1', 1, true, true], ['a1x', 2, false, false], ['a2', 1, false, false], ['b', 0, false, false]]);
+});
+test('closing a project hides everything below it, even subprojects left open', () => {
+  assert.deepEqual(visible(['a1']), [['a', 0, true, false], ['b', 0, false, false]]);
+});
+test('a project without subprojects is never marked open', () => {
+  assert.deepEqual(visible(['b']), [['a', 0, true, false], ['b', 0, false, false]]);
+});
+test('an empty list stays empty', () => {
+  assert.deepEqual(collapsibleRows([], new Set(['a'])), []);
 });
 
 // ---- moving a task ----

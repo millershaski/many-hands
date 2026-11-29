@@ -135,3 +135,20 @@ export function canEditTask(task, ctx) {
 export function canDeleteTask(task, ctx) {
   return Boolean(ctx.isAdmin) || isTaskOverseer(task, ctx);
 }
+
+// Collapsible tree rows: takes rows from tree() and the ids of the items that are open, and returns
+// the rows to show, each marked with whether it has children and whether it's open. Everything
+// starts collapsed: an item's children show only while it and every item above it are open.
+export function collapsibleRows(rows, openIds = new Set()) {
+  const shown = [];
+  let hideBelow = Infinity; // rows deeper than this sit inside a closed item
+  rows.forEach((row, i) => {
+    if (row.depth > hideBelow) return;
+    hideBelow = Infinity;
+    const hasChildren = (rows[i + 1]?.depth ?? -1) > row.depth;
+    const open = hasChildren && openIds.has(row.item.id);
+    shown.push({ ...row, hasChildren, open });
+    if (hasChildren && !open) hideBelow = row.depth;
+  });
+  return shown;
+}

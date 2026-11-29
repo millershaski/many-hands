@@ -28,5 +28,3 @@ export function projectLook(project) {
   const auto = project.status === 'completed' ? { tone: 'covered', icon: 'check' } : { tone: 'project', icon: 'clipboard' };
   return isProjectIcon(project.icon) ? { ...auto, icon: project.icon } : auto;
 }
-
-export const projectCountLabel = (count) => `${count} ${count === 1 ? 'project' : 'projects'}`;

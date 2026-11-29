@@ -103,12 +103,6 @@ export default function TaskForm({ mode = 'new' }) {
 
   const unassigned = assigneeId === '';
 
-  const holder = unassigned
-    ? null
-    : assigneeId === user.uid
-      ? 'you'
-      : firstName(nameOf(assigneeId));
-
   // Software Change 2:
   // Clear the date locally and explain that saving is required.
   const clearDueDate = () => {
@@ -157,17 +151,12 @@ export default function TaskForm({ mode = 'new' }) {
   return (
     <Modal
       title={isEdit ? 'Edit task' : above ? 'New subtask' : 'New task'}
+      hideTitle
       onClose={requestClose}
     >
       <FormHead
         title={isEdit ? 'Edit task.' : above ? 'New subtask.' : 'New task.'}
-        subtitle={
-          isEdit
-            ? 'You can change anything on this task, including which task it sits under.'
-            : above
-              ? `A smaller step of “${above.title}”.`
-              : 'Add something the group needs done.'
-        }
+        subtitle={isEdit ? 'You can change anything on this task, including which task it sits under.' : null}
       />
 
       {discarding && (
@@ -189,7 +178,7 @@ export default function TaskForm({ mode = 'new' }) {
         onSubmit={submit}
       >
         <label className="lbl">
-          Title
+          Name
 
           <input
             className="field"
@@ -227,8 +216,6 @@ export default function TaskForm({ mode = 'new' }) {
           />
 
           <span className="hint">
-            Optional.{' '}
-
             {dueDate && (
               <button
                 type="button"
@@ -247,6 +234,7 @@ export default function TaskForm({ mode = 'new' }) {
           )}
         </label>
 
+        {isEdit && (
         <label className="lbl">
           Subtask of
 
@@ -265,6 +253,7 @@ export default function TaskForm({ mode = 'new' }) {
 
           <span className="hint">Put it under another task to make it a subtask of that task.</span>
         </label>
+        )}
 
         {!unassigned && (
           <Segmented
@@ -276,6 +265,7 @@ export default function TaskForm({ mode = 'new' }) {
           />
         )}
 
+        {isEdit && (
         <fieldset className="assign">
           <legend className="field-label">
             Assign to
@@ -330,15 +320,6 @@ export default function TaskForm({ mode = 'new' }) {
             ))}
           </div>
         </fieldset>
-
-        {!isEdit && (
-          <p className="note-box">
-            {unassigned
-              ? 'You can create a task for anyone. Whoever takes it can then edit it and change its status, and so can you, since you created it.'
-              : holder === 'you'
-                ? "You'll hold it, so you can edit it and change its status."
-                : <>You can create a task for anyone. <strong>{holder}</strong> will hold it and can edit it and change its status, and so can you, since you created it.</>}
-          </p>
         )}
 
         <ErrorNote>{error}</ErrorNote>

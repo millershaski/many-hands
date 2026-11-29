@@ -9,10 +9,12 @@ import {
   mismatches,
   passwordLengthError,
   passwordsMatch,
+  SECRET_CODE,
+  secretCodeError,
 } from '../src/lib/signup.js';
 
 // A form that passes every check. Each test changes only what it's about.
-const valid = { email: 'ann@example.com', confirmEmail: 'ann@example.com', password: 'abcdefgh', confirmPassword: 'abcdefgh' };
+const valid = { email: 'ann@example.com', confirmEmail: 'ann@example.com', password: 'abcdefgh', confirmPassword: 'abcdefgh', secretCode: 'apple' };
 const form = (changes) => ({ ...valid, ...changes });
 const bothChecked = { email: true, password: true };
 const none = { email: false, password: false };
@@ -100,4 +102,23 @@ test('the form cannot be sent with a short password, even if both boxes match', 
 test('the form cannot be sent with mismatched passwords', () => {
   assert.equal(canSignUp(form({ confirmPassword: 'abcdefgx' })), false);
   assert.equal(canSignUp(form({ confirmPassword: '' })), false);
+});
+
+// ---- secret code ----
+test('the secret code is apple', () => {
+  assert.equal(SECRET_CODE, 'apple');
+  assert.equal(secretCodeError('apple'), '');
+});
+test('spaces around the secret code are ignored', () => {
+  assert.equal(secretCodeError('  apple '), '');
+});
+test('any other secret code is refused, including different capitals or nothing', () => {
+  for (const code of ['Apple', 'APPLE', 'apples', 'pear', '', undefined]) {
+    assert.equal(secretCodeError(code), "That secret code isn't right.", String(code));
+  }
+});
+test('the form cannot be sent without the right secret code', () => {
+  assert.equal(canSignUp(form({ secretCode: 'apple' })), true);
+  assert.equal(canSignUp(form({ secretCode: 'pear' })), false);
+  assert.equal(canSignUp(form({ secretCode: '' })), false);
 });

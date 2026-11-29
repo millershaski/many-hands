@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TASK_FILTERS, canCheckOff, emptyTaskText, filterTaskRows, statusWhenChecked } from '../src/lib/task-list.js';
-import { PROJECT_ICONS, isProjectIcon, projectCountLabel, projectLook } from '../src/lib/project-look.js';
+import { PROJECT_ICONS, isProjectIcon, projectLook } from '../src/lib/project-look.js';
 
 const row = (id, status, depth = 0) => ({ item: { id, status }, depth });
 const rows = [row('a', 'todo'), row('a1', 'done', 1), row('a1x', 'doing', 2), row('b', 'done')];
@@ -71,11 +71,6 @@ test('there are 16 icons to pick from, each with a name and a unique key', () =>
   assert.equal(isProjectIcon('heart'), true);
   assert.equal(isProjectIcon('check'), false);
   assert.equal(isProjectIcon(undefined), false);
-});
-test('the project count reads naturally', () => {
-  assert.equal(projectCountLabel(0), '0 projects');
-  assert.equal(projectCountLabel(1), '1 project');
-  assert.equal(projectCountLabel(5), '5 projects');
 });
 test('the database rules accept exactly the icons the picker offers', async () => {
   const { readFileSync } = await import('node:fs');
