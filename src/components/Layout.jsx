@@ -3,12 +3,14 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/auth.jsx';
 import { useData, useOnline } from '../lib/data.jsx';
 import { navLinks } from '../lib/nav.js';
+import { pageOf, projectPath } from '../lib/paths.js';
+import { SIDE_PANE_MAX } from '../lib/side-pane.js';
 import AssistantMount from '../assistant/index.jsx';
 import { Avatar, Icons, Loading, Logo } from './ui.jsx';
 
 const ICONS = {
   '/': Icons.home,
-  '/issues': Icons.issues,
+  '/projects': Icons.projects,
   '/calendar': Icons.calendar,
   '/admin': Icons.admin,
 };
@@ -17,12 +19,12 @@ const ICONS = {
 export default function Layout() {
   const { member, isAdmin } = useAuth();
   const links = navLinks(isAdmin);
-  const { loading } = useData();
+  const { loading, sidePaneProjects } = useData();
   const online = useOnline();
   const { pathname } = useLocation();
 
   // Scroll to the top on a new page, but not when a dialog opens over the current one.
-  const page = pathname.replace(/\/(tasks\/.*|edit|new)$/, '');
+  const page = pageOf(pathname);
   useEffect(() => {
     // 'instant', so the CSS smooth scrolling for in-page links doesn't animate a page change.
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -45,6 +47,15 @@ export default function Layout() {
               </NavLink>
             );
           })}
+        </nav>
+        <nav aria-labelledby="side-projects-head" className="side-projects">
+          <span id="side-projects-head" className="side-projects-head">Quick Access</span>
+          {sidePaneProjects.map((p) => (
+            <NavLink key={p.id} to={projectPath(p.id)} className="side-project">{p.name}</NavLink>
+          ))}
+          {!loading && !sidePaneProjects.length && (
+            <span className="side-projects-empty">Add up to {SIDE_PANE_MAX} projects here from each project's page.</span>
+          )}
         </nav>
         {member && (
           <NavLink to="/me" className="sidebar-me">

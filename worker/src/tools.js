@@ -13,7 +13,7 @@ export const TOOLS = [
       parameters: {
         type: 'object',
         properties: {
-          query: { type: 'string', description: 'Words to match in a task or issue title or description.' },
+          query: { type: 'string', description: 'Words to match in a task, subtask or project name or description.' },
           scope: { type: 'string', enum: ['needs_someone', 'mine', 'all'], description: 'needs_someone = nobody holds it; mine = held by the member.' },
           status: { type: 'string', enum: ['todo', 'doing', 'done'] },
         },

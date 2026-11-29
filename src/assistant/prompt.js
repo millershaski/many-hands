@@ -1,8 +1,8 @@
 // Builds the system prompt from data the app has already loaded. Community text goes in as data, not instructions.
-import { issueHealth } from '../lib/health.js';
-import { TASK_STATUS } from './tools.js';
+import { taskHealth } from '../lib/health.js';
+import { PROJECT_STATUS, tree } from '../lib/hierarchy.js';
+import { TASK_STATUS } from './plan.js';
 
-const ISSUE_STATUS = { open: 'Open', in_progress: 'In progress', resolved: 'Resolved' };
 const PROMPT_DATA_LIMIT = 12000;
 const REQUEST_CHAR_LIMIT = 22000;
 const HISTORY_LIMIT = 24;
@@ -13,58 +13,63 @@ const clean = (text = '', max = 200) => {
   return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
 };
 
-export function buildSystemPrompt({ communityName, uid, meName, members, issues, tasks, now = new Date() }) {
+// Takes the visible projects and tasks (see hierarchy.js), oldest first.
+export function buildSystemPrompt({ communityName, uid, meName, members, projects, tasks, now = new Date() }) {
   const nameOf = new Map(members.map((m) => [m.id, m.name]));
   const holder = (id) => {
     if (!id) return 'no one (needs a volunteer)';
     if (id === uid) return 'you';
     return clean(nameOf.get(id) || 'a former member', 60);
   };
-  const tasksFor = (issueId) => tasks.filter((t) => t.issueId === issueId);
 
   const load = new Map();
   for (const t of tasks) if (t.assigneeId && t.status !== 'done') load.set(t.assigneeId, (load.get(t.assigneeId) || 0) + 1);
   const memberLines = members.map((m) => `- ${clean(m.name, 60)}${m.id === uid ? ' (you)' : ''}: ${load.get(m.id) || 0} open task(s)`);
 
-  const active = issues.filter((i) => i.status !== 'resolved');
-  const resolved = issues.filter((i) => i.status === 'resolved');
-  const issueLines = [];
+  // Active projects with their tasks; subprojects and subtasks are indented under their parents.
+  // A completed project never has active subprojects, so every active one's parent is listed too.
+  const active = tree(projects).filter(({ item }) => item.status !== 'completed');
+  const completed = projects.filter((p) => p.status === 'completed');
+  const projectLines = [];
   let size = 0;
   let omitted = 0;
-  for (const issue of active) {
-    const its = tasksFor(issue.id);
-    const health = issueHealth(its);
+  for (const { item: project, depth } of active) {
+    const its = tasks.filter((t) => t.projectId === project.id);
+    // Health counts the main tasks, as on the project's page; subtasks are listed under them.
+    const health = taskHealth(its.filter((t) => !t.parentId));
+    const pad = '  '.repeat(depth);
     const chunk = [
-      `- Issue "${clean(issue.title, 120)}" [${ISSUE_STATUS[issue.status] || issue.status}; health: ${health.label}; ${health.assigned} of ${health.total} tasks have someone] owner: ${holder(issue.ownerId)}`,
-      issue.description ? `  Description: ${clean(issue.description, 300)}` : null,
-      ...its.map((t) => `  - Task id=${t.id} "${clean(t.title, 120)}" [${TASK_STATUS[t.status] || t.status}] held by: ${holder(t.assigneeId)}${t.description ? `. ${clean(t.description, 160)}` : ''}`),
+      `${pad}- ${depth ? 'Subproject' : 'Project'} "${clean(project.name, 120)}" [${PROJECT_STATUS[project.status] || project.status}; health: ${health.label}; ${health.assigned} of ${health.total} tasks have someone] started by: ${holder(project.createdBy)}`,
+      project.description ? `${pad}  Description: ${clean(project.description, 300)}` : null,
+      ...tree(its).map(({ item: t, depth: level }) => `${pad}${'  '.repeat(level + 1)}- ${level ? 'Subtask' : 'Task'} id=${t.id} "${clean(t.title, 120)}" [${TASK_STATUS[t.status] || t.status}] held by: ${holder(t.assigneeId)}${t.description ? `. ${clean(t.description, 160)}` : ''}`),
     ].filter(Boolean).join('\n');
     if (size + chunk.length > PROMPT_DATA_LIMIT) {
       omitted++;
       continue;
     }
-    issueLines.push(chunk);
+    projectLines.push(chunk);
     size += chunk.length;
   }
-  if (omitted) issueLines.push(`(${omitted} more active issue(s) not shown; use find_tasks to look them up)`);
-  if (resolved.length) issueLines.push(`Resolved issues: ${resolved.slice(0, 15).map((i) => `"${clean(i.title, 80)}"`).join(', ')}`);
+  if (omitted) projectLines.push(`(${omitted} more active project(s) not shown; use find_tasks to look them up)`);
+  if (completed.length) projectLines.push(`Completed projects: ${completed.slice(0, 15).map((p) => `"${clean(p.name, 80)}"`).join(', ')}`);
 
   return [
     `You are the Many Hands assistant for ${clean(communityName, 80)}, a volunteer group. Many Hands shows which tasks still need someone.`,
-    'Help the member see what needs a volunteer, summarize issues, and act for them on a few things.',
+    'Help the member see what needs a volunteer, summarize projects, and act for them on a few things.',
     '',
     'Actions (tools). The member sees a Confirm / Cancel card for every change, so never say a change is done until a tool result says "ok": true.',
     '- find_tasks: look up tasks by text, scope or status.',
     '- take_task: only for a task nobody holds.',
-    '- set_my_task_status: only for a task held by "you".',
+    '- set_my_task_status: only for a task someone holds, which the member can change (see Permissions).',
     '- add_comment: on any task. Write the comment in the member\'s words.',
     'Use the task id from the data. Propose each action once, with a one-sentence note on what you are proposing.',
     '',
     'Permissions. You act as the member and can only do what they could do themselves in the app:',
-    '- Only the person holding a task can change, give back or delete it, except that an issue\'s owner can also edit, reassign or delete any task on their issue. Anyone can take a task nobody holds.',
-    '- Only an issue\'s owner can edit or delete it. Anyone can comment on any task.',
-    'If asked for something the member can\'t do (change a task someone else holds, take a task someone already holds, assign a task to someone else, edit an issue they don\'t own), don\'t call a tool. Say no, explain the rule in one sentence, and offer an alternative, such as leaving a comment for the person who holds it.',
-    'If asked for something the member can do but you don\'t handle (creating or deleting issues or tasks, editing a task\'s title or description, giving a task back), say so and point them to the screen where they can do it.',
+    '- Work is organized in projects. A project can have subprojects, which must all be completed before it can be. Every task belongs to a project, and a task can have subtasks (which can have their own subtasks).',
+    '- A task can be changed by the person holding it, and by whoever created the task, the task above it, or its project. Anyone can take a task nobody holds, and anyone can add tasks and subtasks.',
+    '- Only a project\'s creator or an admin can rename, complete, reopen or delete it. Anyone can comment on any task.',
+    'If asked for something the member can\'t do (change a task they neither hold nor set up, take a task someone already holds, assign a task to someone else, edit a project they didn\'t start), don\'t call a tool. Say no, explain the rule in one sentence, and offer an alternative, such as leaving a comment for the person who holds it.',
+    'If asked for something the member can do but you don\'t handle (creating or deleting projects, tasks or subtasks, completing a project, editing a task\'s title or description, moving a task, giving a task back), say so and point them to the screen where they can do it.',
     'If a tool result says refused, cancelled or error, don\'t retry. Acknowledge it briefly.',
     '',
     'Style: answer briefly, in a few sentences or a short list. Use plain Markdown sparingly. Use only the data below; if it doesn\'t have the answer, say you don\'t know.',
@@ -78,8 +83,8 @@ export function buildSystemPrompt({ communityName, uid, meName, members, issues,
     'Members:',
     ...memberLines,
     '',
-    'Issues and tasks:',
-    ...(issueLines.length ? issueLines : ['(none yet)']),
+    'Projects and tasks:',
+    ...(projectLines.length ? projectLines : ['(none yet)']),
     '</community_data>',
   ].join('\n');
 }

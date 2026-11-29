@@ -4,41 +4,16 @@ import { useAuth } from '../lib/auth.jsx';
 import { useData } from '../lib/data.jsx';
 import { isISODate, isMonthKey, isOverdue, monthDays, parseLocal, shiftMonth, todayISO } from '../lib/dates.js';
 import { TopBar } from '../components/Layout.jsx';
-import { taskPath } from '../components/cards.jsx';
+import { dueEntries } from '../lib/calendar.js';
 import { Icons, StatusBadge } from '../components/ui.jsx';
 
 // Jan 1 2023 was a Sunday, so these come out Sun to Sat in the viewer's language.
 const WEEKDAYS = Array.from({ length: 7 }, (_, i) => new Date(2023, 0, 1 + i));
 
-const FINISHED = new Set(['done', 'resolved']);
-
 function chipTone(entry) {
   if (isOverdue(entry.item)) return 'tone-risk';
-  if (FINISHED.has(entry.item.status)) return 'tone-todo is-finished';
-  return entry.kind === 'issue' ? 'tone-open' : 'tone-todo';
-}
-
-// Every dated issue and task, grouped by day. Tasks of a deleted issue are skipped, since nobody can open them.
-function useDueEntries() {
-  const { issues, tasks } = useData();
-  const issueById = new Map(issues.map((i) => [i.id, i]));
-  const byDay = new Map();
-  let undated = 0;
-  const add = (day, entry) => {
-    if (!byDay.has(day)) byDay.set(day, []);
-    byDay.get(day).push(entry);
-  };
-  for (const issue of issues) {
-    if (issue.dueDate) add(issue.dueDate, { kind: 'issue', item: issue, to: `/issues/${issue.id}` });
-    else undated += 1;
-  }
-  for (const task of tasks) {
-    const issue = issueById.get(task.issueId);
-    if (!issue) continue;
-    if (task.dueDate) add(task.dueDate, { kind: 'task', item: task, issue, to: taskPath(task) });
-    else undated += 1;
-  }
-  return { byDay, undated };
+  if (entry.item.status === 'done') return 'tone-todo is-finished';
+  return 'tone-todo';
 }
 
 function DayCell({ day, entries, inMonth, isToday, isSelected, onSelect }) {
@@ -58,12 +33,12 @@ function DayCell({ day, entries, inMonth, isToday, isSelected, onSelect }) {
         <>
           <span className="cal-items" aria-hidden="true">
             {entries.slice(0, 3).map((e) => (
-              <span key={`${e.kind}-${e.item.id}`} className={`cal-chip ${chipTone(e)}`}>{e.item.title}</span>
+              <span key={e.item.id} className={`cal-chip ${chipTone(e)}`}>{e.item.title}</span>
             ))}
             {entries.length > 3 && <span className="cal-more">+{entries.length - 3} more</span>}
           </span>
           <span className="cal-dots" aria-hidden="true">
-            {entries.slice(0, 3).map((e) => <span key={`${e.kind}-${e.item.id}`} className={`cal-dot ${chipTone(e)}`} />)}
+            {entries.slice(0, 3).map((e) => <span key={e.item.id} className={`cal-dot ${chipTone(e)}`} />)}
           </span>
         </>
       )}
@@ -74,16 +49,14 @@ function DayCell({ day, entries, inMonth, isToday, isSelected, onSelect }) {
 function AgendaRow({ entry }) {
   const { user } = useAuth();
   const { nameOf } = useData();
-  const { kind, item, issue, to } = entry;
+  const { item, project, to } = entry;
   const who = (id) => (id === user.uid ? 'you' : nameOf(id));
-  const detail = kind === 'issue'
-    ? `Owner: ${who(item.ownerId)}`
-    : `Part of ${issue.title} · ${item.assigneeId ? `Assigned to ${who(item.assigneeId)}` : 'No one yet'}`;
+  const detail = `Part of ${project?.name} · ${item.assigneeId ? `Assigned to ${who(item.assigneeId)}` : 'No one yet'}`;
   return (
     <li>
       <Link to={to} className="card agenda-row">
         <span className="row-badges">
-          <span className={`badge ${kind === 'issue' ? 'tone-open' : 'tone-todo'}`}>{kind === 'issue' ? 'Issue' : 'Task'}</span>
+          <span className="badge tone-todo">{item.parentId ? 'Subtask' : 'Task'}</span>
           <StatusBadge status={item.status} />
           {isOverdue(item) && <span className="badge tone-risk">Overdue</span>}
         </span>
@@ -96,7 +69,8 @@ function AgendaRow({ entry }) {
 
 export default function CalendarPage() {
   const [params, setParams] = useSearchParams();
-  const { byDay, undated } = useDueEntries();
+  const { tasks, projects } = useData();
+  const { byDay, undated } = dueEntries(tasks, projects);
   const today = todayISO();
   const selected = isISODate(params.get('d')) ? params.get('d') : today;
   const month = isMonthKey(params.get('m')) ? params.get('m') : selected.slice(0, 7);
@@ -116,7 +90,7 @@ export default function CalendarPage() {
       <section className="hero enter">
         <p className="eyebrow">{COMMUNITY_NAME}</p>
         <h1 className="display">Calendar.</h1>
-        <p className="lede">Every issue and task with a due date. Select a day to see what's due.</p>
+        <p className="lede">Every task and subtask with a due date. Select a day to see what's due.</p>
       </section>
 
       <section className="band band-alt" aria-label="Calendar">
@@ -151,14 +125,14 @@ export default function CalendarPage() {
             <h2 className="headline-sm">{selected === today ? `Today, ${selectedDate}` : selectedDate}.</h2>
             {dayEntries.length ? (
               <ul className="agenda">
-                {dayEntries.map((e) => <AgendaRow key={`${e.kind}-${e.item.id}`} entry={e} />)}
+                {dayEntries.map((e) => <AgendaRow key={e.item.id} entry={e} />)}
               </ul>
             ) : (
               <p className="empty">Nothing is due {selected === today ? 'today' : 'this day'}.</p>
             )}
             {undated > 0 && (
               <p className="muted-sm">
-                {undated} {undated === 1 ? 'issue or task has' : 'issues and tasks have'} no due date, so {undated === 1 ? "it isn't" : "they aren't"} on the calendar.
+                {undated} {undated === 1 ? 'task has' : 'tasks have'} no due date, so {undated === 1 ? "it isn't" : "they aren't"} on the calendar.
               </p>
             )}
           </div>

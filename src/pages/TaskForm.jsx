@@ -6,6 +6,8 @@ import { useData } from '../lib/data.jsx';
 import { useAction } from '../lib/errors.js';
 import { createTask, updateTask } from '../lib/api.js';
 import { hasUnsavedChanges } from '../lib/forms.js';
+import { canEditTask, moveTargets } from '../lib/hierarchy.js';
+import { projectPath, taskPath } from '../lib/paths.js';
 import {
   Avatar,
   ConfirmRow,
@@ -19,20 +21,25 @@ import {
   workloadLabel,
 } from '../components/ui.jsx';
 
-export default function TaskForm() {
-  const { issueId: routeIssueId, taskId } = useParams();
-  const { user } = useAuth();
-  const { tasks, issues, members, nameOf } = useData();
+// mode: 'new' (a task in the project in the address), 'sub' (a subtask of the task in the
+// address), or 'edit' (the task in the address).
+export default function TaskForm({ mode = 'new' }) {
+  const { projectId, taskId } = useParams();
+  const { user, isAdmin } = useAuth();
+  const { tasks, taskById, projectById, members, nameOf, activeTaskCount } = useData();
   const navigate = useNavigate();
 
-  const task = tasks.find((t) => t.id === taskId);
-  const isEdit = Boolean(taskId);
+  const isEdit = mode === 'edit';
+  const task = isEdit ? taskById.get(taskId) : null;
+  const above = mode === 'sub' ? taskById.get(taskId) : null;
 
   const [title, setTitle] = useState(task?.title || '');
   const [description, setDescription] = useState(task?.description || '');
   const [status, setStatus] = useState(task?.status || 'todo');
   const [assigneeId, setAssigneeId] = useState(task?.assigneeId ?? '');
   const [dueDate, setDueDate] = useState(task?.dueDate || '');
+  // '' means a main task of the project, with nothing above it.
+  const [parentId, setParentId] = useState((isEdit ? task?.parentId : above?.id) || '');
 
   // Software Change 2:
   // Track whether the user clicked Clear date.
@@ -47,35 +54,38 @@ export default function TaskForm() {
     status,
     assigneeId,
     dueDate,
+    parentId,
   };
 
   const initial = useRef(current).current;
   const [discarding, setDiscarding] = useState(false);
   const dirty = hasUnsavedChanges(initial, current);
 
-  const close = () =>
-    navigate(
-      isEdit
-        ? `/issues/${routeIssueId}/tasks/${taskId}`
-        : `/issues/${routeIssueId}`
-    );
+  // Back to where the form was opened from.
+  const close = () => navigate(task ? taskPath(task) : above ? taskPath(above) : projectPath(projectId));
 
   // Warn users before discarding unsaved changes.
   const requestClose = () =>
     dirty ? setDiscarding(true) : close();
 
-  const issueOwner = issues.find((i) => i.id === routeIssueId)?.ownerId === user.uid;
+  if ((isEdit && !task) || (mode === 'sub' && !above) || !projectById.get(projectId)) {
+    return (
+      <Modal title={isEdit ? 'Edit task' : 'New task'} onClose={close}>
+        <FormHead title="This task is gone." />
+      </Modal>
+    );
+  }
 
-  // Only the assignee or the issue's owner can edit an existing task.
-  if (isEdit && task?.assigneeId !== user.uid && !issueOwner) {
+  // The holder, or whoever created the task, the task above it, or the project.
+  if (isEdit && !canEditTask(task, { uid: user.uid, isAdmin, taskById, projectById })) {
     return (
       <Modal title="Edit task" onClose={close}>
         <FormHead title="Not yours to edit." />
 
         <div className="form">
           <LockNote>
-            {task?.assigneeId
-              ? `Only ${firstName(nameOf(task.assigneeId))} can edit this task.`
+            {task.assigneeId
+              ? `${firstName(nameOf(task.assigneeId))} holds this task, so only they and whoever set it up can edit it.`
               : 'Take this task first, then you can edit it.'}
           </LockNote>
         </div>
@@ -87,6 +97,9 @@ export default function TaskForm() {
   const people = [...members].sort(
     (a, b) => (b.id === user.uid) - (a.id === user.uid)
   );
+
+  // Any task in the project except this one and the tasks under it.
+  const places = moveTargets(tasks, task || { projectId });
 
   const unassigned = assigneeId === '';
 
@@ -118,6 +131,7 @@ export default function TaskForm() {
       description: description.trim(),
       assigneeId: assigneeId || null,
       dueDate: dueDate || null,
+      parentId: parentId || null,
 
       // An unassigned task cannot be underway.
       status: unassigned ? 'todo' : status,
@@ -125,32 +139,34 @@ export default function TaskForm() {
 
     run(async () => {
       if (isEdit) {
-        await updateTask(taskId, values);
+        await updateTask(task.id, values);
 
         // Return to the task details after saving.
         close();
       } else {
         const id = await createTask(user.uid, {
           ...values,
-          issueId: routeIssueId,
+          projectId,
         });
 
-        navigate(`/issues/${routeIssueId}/tasks/${id}`);
+        navigate(taskPath({ id, projectId }));
       }
     });
   };
 
   return (
     <Modal
-      title={isEdit ? 'Edit task' : 'New task'}
+      title={isEdit ? 'Edit task' : above ? 'New subtask' : 'New task'}
       onClose={requestClose}
     >
       <FormHead
-        title={isEdit ? 'Edit task.' : 'New task.'}
+        title={isEdit ? 'Edit task.' : above ? 'New subtask.' : 'New task.'}
         subtitle={
           isEdit
-            ? "You can change anything on this task."
-            : 'Add something the group needs done.'
+            ? 'You can change anything on this task, including which task it sits under.'
+            : above
+              ? `A smaller step of “${above.title}”.`
+              : 'Add something the group needs done.'
         }
       />
 
@@ -169,7 +185,7 @@ export default function TaskForm() {
 
       <form
         className="form"
-        aria-label={isEdit ? 'Edit task' : 'New task'}
+        aria-label={isEdit ? 'Edit task' : above ? 'New subtask' : 'New task'}
         onSubmit={submit}
       >
         <label className="lbl">
@@ -229,6 +245,25 @@ export default function TaskForm() {
               Due date cleared. Save changes to apply.
             </span>
           )}
+        </label>
+
+        <label className="lbl">
+          Subtask of
+
+          <select
+            className="field"
+            value={parentId}
+            onChange={(e) => setParentId(e.target.value)}
+          >
+            <option value="">Nothing: a main task of the project</option>
+            {places.map(({ item, depth }) => (
+              <option key={item.id} value={item.id}>
+                {'\u00a0\u00a0'.repeat(depth)}{item.title}
+              </option>
+            ))}
+          </select>
+
+          <span className="hint">Put it under another task to make it a subtask of that task.</span>
         </label>
 
         {!unassigned && (
@@ -296,17 +331,15 @@ export default function TaskForm() {
           </div>
         </fieldset>
 
-        <p className="note-box">
-          {unassigned ? (
-            'You can create a task for anyone. Whoever takes this one can then edit it, change its status, or delete it.'
-          ) : (
-            <>
-              You can create a task for anyone. Once it's saved,
-              only <strong>{holder}</strong> can edit it,
-              change its status, or delete it.
-            </>
-          )}
-        </p>
+        {!isEdit && (
+          <p className="note-box">
+            {unassigned
+              ? 'You can create a task for anyone. Whoever takes it can then edit it and change its status, and so can you, since you created it.'
+              : holder === 'you'
+                ? "You'll hold it, so you can edit it and change its status."
+                : <>You can create a task for anyone. <strong>{holder}</strong> will hold it and can edit it and change its status, and so can you, since you created it.</>}
+          </p>
+        )}
 
         <ErrorNote>{error}</ErrorNote>
 
@@ -319,7 +352,7 @@ export default function TaskForm() {
             ? 'Saving…'
             : isEdit
               ? 'Save changes'
-              : 'Create task'}
+              : `Create ${above ? 'subtask' : 'task'}`}
         </button>
       </form>
     </Modal>

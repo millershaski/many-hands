@@ -3,7 +3,7 @@ import { COMMUNITY_NAME } from '../firebase.config.js';
 import { useAuth } from '../lib/auth.jsx';
 import { useData } from '../lib/data.jsx';
 import { TopBar } from '../components/Layout.jsx';
-import { IssueCard, MyTaskCard } from '../components/cards.jsx';
+import { MyTaskCard, ProjectCard } from '../components/cards.jsx';
 import { Avatar, ErrorNote, Icons, LockNote, firstName } from '../components/ui.jsx';
 import { bySoonestDue } from '../lib/dates.js';
 import { displayPhone, phoneDigits, phoneHref } from '../lib/phone.js';
@@ -31,7 +31,7 @@ export function DetailRows({ member }) {
 export default function MemberProfile() {
   const { memberId } = useParams();
   const { user } = useAuth();
-  const { memberById, issues, tasks } = useData();
+  const { memberById, projects, tasks } = useData();
   const navigate = useNavigate();
   const { busy, error, run } = useAction();
   const member = memberById.get(memberId);
@@ -49,7 +49,7 @@ export default function MemberProfile() {
   const first = firstName(member.name);
   const email = typeof member.email === 'string' ? member.email.trim() : '';
   const hasPhone = phoneDigits(member.phone).length === 10;
-  const theirIssues = issues.filter((i) => i.ownerId === member.id);
+  const theirProjects = projects.filter((p) => p.createdBy === member.id);
   const theirTasks = tasks.filter((t) => t.assigneeId === member.id).sort(bySoonestDue);
   const startConversation = () => run(async () => {
     const conversationId = await openConversation(user.uid, member.id);
@@ -85,21 +85,21 @@ export default function MemberProfile() {
           <ErrorNote>{error}</ErrorNote>
         </div>
       </section>
-      <section className="band band-alt" aria-labelledby="h-their-issues">
+      <section className="band band-alt" aria-labelledby="h-their-projects">
         <div className="band-inner stack-md">
-          <h2 id="h-their-issues" className="headline-sm">{first}'s issues.</h2>
-          {theirIssues.length ? (
-            <div className="grid grid-issues">{theirIssues.map((i) => <IssueCard key={i.id} issue={i} />)}</div>
-          ) : <p className="empty">No issues yet.</p>}
+          <h2 id="h-their-projects" className="headline-sm">{first}'s projects.</h2>
+          {theirProjects.length ? (
+            <div className="grid grid-cards">{theirProjects.map((p) => <ProjectCard key={p.id} project={p} />)}</div>
+          ) : <p className="empty">No projects yet.</p>}
         </div>
       </section>
       <section className="band" aria-labelledby="h-their-tasks">
         <div className="band-inner stack-md">
           <h2 id="h-their-tasks" className="headline-sm">{first}'s tasks.</h2>
           {theirTasks.length ? (
-            <div className="grid grid-issues">{theirTasks.map((t) => <MyTaskCard key={t.id} task={t} />)}</div>
+            <div className="grid grid-cards">{theirTasks.map((t) => <MyTaskCard key={t.id} task={t} />)}</div>
           ) : <p className="empty">No tasks yet.</p>}
-          <p className="muted center-text">You can comment on {first}'s tasks, but only {first} can change them.</p>
+          <p className="muted center-text">You can comment on {first}'s tasks, but only {first} and whoever set them up can change them.</p>
         </div>
       </section>
     </>

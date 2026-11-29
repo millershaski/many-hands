@@ -5,9 +5,13 @@ import { db } from '../firebase.js';
 import { useAuth } from '../lib/auth.jsx';
 import { useData } from '../lib/data.jsx';
 import { useAction } from '../lib/errors.js';
-import { adminDeleteIssue, kickMember, unbanMember } from '../lib/api.js';
+import { deleteProject, kickMember, unbanMember } from '../lib/api.js';
+import { descendantIds, tree } from '../lib/hierarchy.js';
+import { projectPath } from '../lib/paths.js';
 import { TopBar } from '../components/Layout.jsx';
 import { Avatar, ConfirmRow, ErrorNote, StatusBadge, formatWhen } from '../components/ui.jsx';
+
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 // Only admins can read these two collections' full lists, so they load here rather than in DataProvider.
 function useCollectionIds(name) {
@@ -82,33 +86,33 @@ function BanRow({ ban }) {
   );
 }
 
-function IssueRow({ issue, taskIds, ownerName }) {
+function ProjectRow({ project, creatorName, subprojects, taskCount }) {
   const [confirming, setConfirming] = useState(false);
   const { busy, error, run } = useAction();
-  const count = taskIds.length;
+  const parts = [subprojects && plural(subprojects, 'subproject', 'subprojects'), taskCount && plural(taskCount, 'task', 'tasks')].filter(Boolean);
 
   return (
     <li className="admin-row">
-      <Link to={`/issues/${issue.id}`} className="admin-row-main">
+      <Link to={projectPath(project.id)} className="admin-row-main">
         <span className="admin-row-text">
-          <strong>{issue.title}</strong>
-          <span>By {ownerName} · {count} {count === 1 ? 'task' : 'tasks'}</span>
+          <strong>{project.name}</strong>
+          <span>By {creatorName} · {parts.length ? parts.join(' · ') : 'Empty'}</span>
         </span>
       </Link>
       <div className="admin-row-actions">
-        <StatusBadge status={issue.status} />
+        <StatusBadge status={project.status} />
         {!confirming && (
           <>
-            <Link to={`/issues/${issue.id}/edit`} className="textlink">Edit</Link>
+            <Link to={`${projectPath(project.id)}/edit`} className="textlink">Edit</Link>
             <button type="button" className="textlink danger" onClick={() => setConfirming(true)}>Delete</button>
           </>
         )}
       </div>
       {confirming && (
         <ConfirmRow
-          question={count ? `Delete this issue and its ${count} ${count === 1 ? 'task' : 'tasks'} for everyone?` : 'Delete this issue for everyone?'}
+          question={parts.length ? `Delete this project and its ${parts.join(' and ')} for everyone?` : 'Delete this project for everyone?'}
           busy={busy}
-          onConfirm={() => run(() => adminDeleteIssue(issue.id, taskIds))}
+          onConfirm={() => run(() => deleteProject(project.id))}
           onCancel={() => setConfirming(false)}
         />
       )}
@@ -119,7 +123,7 @@ function IssueRow({ issue, taskIds, ownerName }) {
 
 export default function Admin() {
   const { user } = useAuth();
-  const { members, issues, tasks, nameOf } = useData();
+  const { members, projects, tasks, nameOf } = useData();
   const admins = useCollectionIds('admins');
   const bans = useCollectionIds('bans');
   const adminIds = new Set((admins || []).map((a) => a.id));
@@ -130,7 +134,7 @@ export default function Admin() {
       <section className="hero enter">
         <p className="eyebrow">Admin</p>
         <h1 className="display">Keep things tidy.</h1>
-        <p className="lede">Remove members who shouldn't be here, and edit or delete any issue. Other admins can't be removed from here.</p>
+        <p className="lede">Remove members who shouldn't be here, and edit, complete or delete any project. Other admins can't be removed from here.</p>
       </section>
 
       <section className="band band-alt" aria-labelledby="h-admin-members">
@@ -163,22 +167,28 @@ export default function Admin() {
         </div>
       </section>
 
-      <section className="band band-alt" aria-labelledby="h-admin-issues">
+      <section className="band band-alt" aria-labelledby="h-admin-projects">
         <div className="band-inner narrow stack-md">
-          <h2 id="h-admin-issues" className="headline-sm">All issues.</h2>
-          {issues.length ? (
+          <h2 id="h-admin-projects" className="headline-sm">All projects.</h2>
+          {projects.length ? (
             <ul className="admin-list">
-              {issues.map((i) => (
-                <IssueRow
-                  key={i.id}
-                  issue={i}
-                  ownerName={i.ownerId === user.uid ? 'you' : nameOf(i.ownerId)}
-                  taskIds={tasks.filter((t) => t.issueId === i.id).map((t) => t.id)}
-                />
-              ))}
+              {tree(projects).map(({ item: p }) => {
+                // Everything under it, at any depth, goes with it.
+                const below = descendantIds(projects, p.id);
+                const goneIds = new Set([p.id, ...below]);
+                return (
+                  <ProjectRow
+                    key={p.id}
+                    project={p}
+                    creatorName={p.createdBy === user.uid ? 'you' : nameOf(p.createdBy)}
+                    subprojects={below.size}
+                    taskCount={tasks.filter((t) => goneIds.has(t.projectId)).length}
+                  />
+                );
+              })}
             </ul>
           ) : (
-            <p className="empty">No issues yet.</p>
+            <p className="empty">No projects yet.</p>
           )}
         </div>
       </section>

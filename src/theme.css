@@ -40,7 +40,6 @@
   --sidebar-w: 232px;
 
   /* ---- Radii ---- */
-  --radius-bar: 3px;
   --radius-sm: 12px;
   --radius-md: 16px;
   --radius-lg: 20px;
@@ -97,8 +96,21 @@
   --pill-glow: rgba(255, 255, 255, 0.12);
   --logo-bg: #1f5e4e;
   --logo-mark: #f2c46b;
-  --ring-track: #3a3a3c;
+  --ring-track: rgba(255, 255, 255, 0.14);
   --ring-fill: #7fd8b8;
+  /* The green header on phones and the dark health card. Both stay the same in dark mode. */
+  --header-from: #1f5e4e;
+  --header-to: #2f7a63;
+  --on-header: #ffffff;
+  --on-header-2: rgba(255, 255, 255, 0.78);
+  --health-from: #18392f;
+  --health-to: #0e231d;
+  --health-line: rgba(255, 255, 255, 0.12);
+  --health-tile: rgba(255, 255, 255, 0.06);
+  --tile-covered: #7fd8b8;
+  --tile-thin: #9cc2ff;
+  --tile-unclaimed: #d3b2f7;
+  --shadow-xs: 0 1px 3px rgba(0, 0, 0, 0.06);
 
   /* ---- Colors: status (always paired with a text label and icon) ---- */
   --covered-fg: #1b6b43;
@@ -112,7 +124,6 @@
   --open-fg: #284d8c;
   --open-bg: #e6eefa;
   --todo-bg: #ececf0;
-  --bar-thin: #c98a1b;
   --danger: #b42318;
   --danger-bg: #fdecea;
   --on-danger: #ffffff;
@@ -180,7 +191,6 @@
   --open-fg: #a5c4f7;
   --open-bg: #1b2b46;
   --todo-bg: #38383c;
-  --bar-thin: #e0a63a;
   --danger: #ff8a80;
   --danger-bg: #45191a;
   --on-danger: #2b0906;
@@ -193,6 +203,7 @@
   --avatar-4-bg: #3f3007; --avatar-4-fg: #f6e0a0;
   --seg-on: #48484c;
   --seg-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  --shadow-xs: 0 1px 3px rgba(0, 0, 0, 0.4);
   --shadow-sm: 0 12px 32px rgba(0, 0, 0, 0.5);
   --shadow-hover: 0 18px 40px rgba(0, 0, 0, 0.6);
   --shadow-lg: 0 24px 80px rgba(0, 0, 0, 0.7);

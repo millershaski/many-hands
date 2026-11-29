@@ -4,6 +4,7 @@ import { auth } from '../firebase.js';
 import { COMMUNITY_NAME } from '../firebase.config.js';
 import { useAuth } from '../lib/auth.jsx';
 import { useData, useOnline } from '../lib/data.jsx';
+import { pageOf } from '../lib/paths.js';
 import { Modal, firstName } from '../components/ui.jsx';
 import { CHAT_ENDPOINT } from './config.js';
 import { ChatError, streamChat } from './client.js';
@@ -17,7 +18,7 @@ import './assistant.css';
 
 const STORE = 'mh-assistant';
 const MAX_ROUNDS = 3; // model calls per message, so a lookup can be followed by an answer
-const SUGGESTIONS = ['What needs a volunteer?', 'Show my tasks', 'Which issues are at risk?'];
+const SUGGESTIONS = ['What needs a volunteer?', 'Show my tasks', 'Which projects are at risk?'];
 
 function loadChat() {
   try {
@@ -59,11 +60,11 @@ function withToolResult(messages, callId, result) {
 }
 
 export default function Assistant() {
-  const { user, member } = useAuth();
-  const { members, issues, tasks, nameOf } = useData();
+  const { user, member, isAdmin } = useAuth();
+  const { members, projects, tasks, taskById, projectById, nameOf } = useData();
   const online = useOnline();
   const { pathname } = useLocation();
-  const page = pathname.replace(/\/(tasks\/.*|edit|new)$/, '');
+  const page = pageOf(pathname);
 
   const initial = useMemo(loadChat, []);
   const [open, setOpen] = useState(false);
@@ -79,7 +80,7 @@ export default function Assistant() {
   const actionsRef = useRef(actions);
   const liveRef = useRef('');
   const dataRef = useRef(null);
-  dataRef.current = { uid: user.uid, meName: member.name, members, issues, tasks, nameOf };
+  dataRef.current = { uid: user.uid, isAdmin, meName: member.name, members, projects, tasks, taskById, projectById, nameOf };
   const abortRef = useRef(null);
   const inputRef = useRef(null);
   const logRef = useRef(null);

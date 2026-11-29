@@ -3,7 +3,7 @@ import { COMMUNITY_NAME } from '../firebase.config.js';
 import { useAuth } from '../lib/auth.jsx';
 import { useData } from '../lib/data.jsx';
 import { TopBar } from '../components/Layout.jsx';
-import { IssueCard, MyTaskCard } from '../components/cards.jsx';
+import { MyTaskCard, ProjectCard } from '../components/cards.jsx';
 import { Avatar, Icons, ThemeSwitch, firstName } from '../components/ui.jsx';
 import { useTheme } from '../lib/theme.jsx';
 import { DetailRows } from './MemberProfile.jsx';
@@ -12,8 +12,8 @@ import { bySoonestDue } from '../lib/dates.js';
 export default function Me() {
   const { user, member, isAdmin, logOut } = useAuth();
   const { dark, toggle } = useTheme();
-  const { issues, tasks } = useData();
-  const myIssues = issues.filter((i) => i.ownerId === user.uid);
+  const { projects, tasks } = useData();
+  const myProjects = projects.filter((p) => p.createdBy === user.uid);
   const myTasks = tasks.filter((t) => t.assigneeId === user.uid).sort(bySoonestDue);
 
   return (
@@ -34,13 +34,13 @@ export default function Me() {
           {isAdmin && <Link to="/admin" className="textlink center">Open the admin page<Icons.chevron /></Link>}
         </div>
       </section>
-      <section className="band band-alt" aria-labelledby="h-my-issues">
+      <section className="band band-alt" aria-labelledby="h-my-projects">
         <div className="band-inner stack-md">
-          <h2 id="h-my-issues" className="headline-sm">My issues.</h2>
-          {myIssues.length ? (
-            <div className="grid grid-issues">{myIssues.map((i) => <IssueCard key={i.id} issue={i} />)}</div>
+          <h2 id="h-my-projects" className="headline-sm">My projects.</h2>
+          {myProjects.length ? (
+            <div className="grid grid-cards">{myProjects.map((p) => <ProjectCard key={p.id} project={p} />)}</div>
           ) : (
-            <p className="empty">You haven't started an issue yet. <Link to="/issues/new">Start one</Link>.</p>
+            <p className="empty">You haven't started a project yet. <Link to="/projects/new">Start one</Link>.</p>
           )}
         </div>
       </section>
@@ -48,9 +48,9 @@ export default function Me() {
         <div className="band-inner stack-md">
           <h2 id="h-my-tasks" className="headline-sm">My tasks.</h2>
           {myTasks.length ? (
-            <div className="grid grid-issues">{myTasks.map((t) => <MyTaskCard key={t.id} task={t} />)}</div>
+            <div className="grid grid-cards">{myTasks.map((t) => <MyTaskCard key={t.id} task={t} />)}</div>
           ) : (
-            <p className="empty">Nothing on your plate. <Link to="/issues">Browse issues</Link> to find a task.</p>
+            <p className="empty">Nothing on your plate. <Link to="/projects">Browse projects</Link> to find a task.</p>
           )}
           <button type="button" className="textlink center muted-link" onClick={logOut}>Log out</button>
         </div>

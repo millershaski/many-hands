@@ -9,8 +9,8 @@ import { Icons } from '../components/ui.jsx';
 
 export default function Home() {
   const { user } = useAuth();
-  const { issues, tasks } = useData();
-  const mine = tasksAssignedTo(user.uid, tasks, issues);
+  const { tasks } = useData();
+  const mine = tasksAssignedTo(user.uid, tasks);
 
   return (
     <>
@@ -22,7 +22,7 @@ export default function Home() {
             <p className="sub">{assignedSummary(mine)}</p>
           </div>
           {mine.length > 0 && (
-            <div className="grid grid-issues">
+            <div className="grid grid-cards">
               {mine.map((task) => <MyTaskCard key={task.id} task={task} />)}
             </div>
           )}

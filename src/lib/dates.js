@@ -14,11 +14,9 @@ export function parseLocal(iso) {
   return new Date(y, m - 1, d);
 }
 
-// Works for tasks and issues: a done task or a resolved issue is never overdue.
-const FINISHED = new Set(['done', 'resolved']);
-
+// A done task is never overdue.
 export function isOverdue(item, now = new Date()) {
-  return Boolean(item.dueDate) && item.dueDate < todayISO(now) && !FINISHED.has(item.status);
+  return Boolean(item.dueDate) && item.dueDate < todayISO(now) && item.status !== 'done';
 }
 
 export function formatDue(iso, now = new Date()) {
