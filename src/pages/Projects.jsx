@@ -44,7 +44,8 @@ export default function ProjectsPage() {
             />
           </div>
         )}
-        <div className="md-cards">
+        <section className="md-cards" aria-labelledby="h-all-projects">
+          <h2 id="h-all-projects" className="list-heading">All projects</h2>
           {shown.length ? (
             shown.map(({ item, depth }) => (
               <ProjectCard key={item.id} project={item} depth={indent ? depth : 0} selected={item.id === selectedId} />
@@ -57,10 +58,10 @@ export default function ProjectsPage() {
           ) : (
             <p className="empty">No projects yet. Start the first one.</p>
           )}
-        </div>
+        </section>
       </div>
       <div className="md-detail">
-        {!hasDetail && <p className="md-empty">Select a project to see who's on what.</p>}
+        {!hasDetail && <p className="md-empty">Select a project to view more details</p>}
         <Outlet />
       </div>
     </div>
