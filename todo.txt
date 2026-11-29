@@ -1,4 +1,10 @@
+Ensure that there are unit tests for all behavior. Behavior is not considered implemented unless there are unit tests. This is a safeguard to ensure that behavior persists regardless of code changes.
+
+
 1.) Remove phone requirement from account sign-up
 2.) Add a password confirmation to the account sign-up.
 
 3.) Port the task changes over to the new repository.
+4.) Convert the concept of "Issue" and "Task" to "Task" and "Subtask". Subtasks can also have subtasks.
+
+The entire app should be usable with only a keyboard.
