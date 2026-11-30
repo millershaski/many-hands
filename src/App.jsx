@@ -92,7 +92,7 @@ function SetupNeeded() {
       <div className="form-head">
         <Logo size={64} />
         <h1>Almost ready.</h1>
-        <p>Many Hands needs its Firebase keys. Add them to src/firebase.config.js, then deploy again. The README has the exact steps.</p>
+        <p>Action! needs its Firebase keys. Add them to src/firebase.config.js, then deploy again. The README has the exact steps.</p>
       </div>
     </div>
   );

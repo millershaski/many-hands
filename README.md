@@ -1,4 +1,4 @@
-# Many Hands
+# Action!
 
 A volunteer coordination Progressive Web App. A community shares member profiles, projects, tasks, and comments, and can see at a glance which tasks still need someone.
 
@@ -11,7 +11,7 @@ Follow these steps in order. You need a Google account and a GitHub account.
 ### 1. Create the Firebase project and copy the config
 
 1. Go to <https://console.firebase.google.com> and click **Create a project**. Google Analytics is not needed.
-2. On the project overview page, click the **Web** icon (`</>`) to add a Web app. Name it `Many Hands`. Leave Firebase Hosting unchecked.
+2. On the project overview page, click the **Web** icon (`</>`) to add a Web app. Name it `Action!`. Leave Firebase Hosting unchecked.
 3. Firebase shows a `firebaseConfig` object. Copy its values into [`src/firebase.config.js`](src/firebase.config.js), replacing every `YOUR_...` placeholder.
 4. While you're in that file, change `COMMUNITY_NAME` to your group's name.
 

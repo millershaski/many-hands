@@ -22,7 +22,7 @@ export default function Me() {
       <section className="hero enter">
         <Avatar id={user.uid} name={member.name} size={96} />
         <h1 className="display">Hi, {firstName(member.name)}.</h1>
-        <p className="lede">Thanks for pitching in with {COMMUNITY_NAME}.</p>
+        <p className="lede">Thanks for taking Action! in {COMMUNITY_NAME}!</p>
         <div className="hero-actions">
           <Link to="/me/edit" className="pill">Edit profile</Link>
         </div>

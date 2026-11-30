@@ -34,7 +34,7 @@ export default function Layout() {
       <aside className="sidebar">
         <NavLink to="/" className="brand">
           <Logo size={30} />
-          Many Hands
+          Action!
         </NavLink>
         <nav aria-label="Main" className="nav-links" style={{ gridTemplateColumns: `repeat(${links.length}, minmax(0, 1fr))` }}>
           {links.map(({ to, label, end }) => {

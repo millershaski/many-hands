@@ -1,4 +1,4 @@
-// Many Hands chat proxy (Cloudflare Worker).
+// Action! chat proxy (Cloudflare Worker).
 // Browser -> this Worker (Firebase ID token) -> OpenRouter (secret key) -> SSE stream back to the browser.
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import {
@@ -85,7 +85,7 @@ export default {
         Authorization: `Bearer ${env.OPENROUTER_API_KEY}`,
         'Content-Type': 'application/json',
         'HTTP-Referer': env.SITE_URL || 'https://github.com',
-        'X-Title': 'Many Hands',
+        'X-Title': 'Action!',
       },
       // The tool list is fixed here. The browser runs a tool only after the member confirms it.
       body: JSON.stringify({ model: MODEL, messages, tools: TOOLS, tool_choice: 'auto', stream: true, max_tokens: MAX_TOKENS }),

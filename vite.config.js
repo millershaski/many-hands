@@ -14,8 +14,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png'],
       manifest: {
-        name: 'Many Hands',
-        short_name: 'Many Hands',
+        name: 'Action!',
+        short_name: 'Action!',
         description: 'See which tasks still need someone, and take one.',
         theme_color: '#ffffff',
         background_color: '#ffffff',
