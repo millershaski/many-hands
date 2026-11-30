@@ -8,7 +8,7 @@ import AssistantMount from '../assistant/index.jsx';
 import { Avatar, Icons, Loading, Logo } from './ui.jsx';
 
 const ICONS = {
-  '/': Icons.home,
+  '/me': Icons.home,
   '/projects': Icons.projects,
   '/calendar': Icons.calendar,
   '/admin': Icons.admin,
