@@ -1,4 +1,4 @@
-# Many Hands chat proxy. Holds the OpenRouter key so the browser never sees it.
+# Action! chat proxy. Holds the OpenRouter key so the browser never sees it.
 # The key is a secret, never a var:  npx wrangler secret put OPENROUTER_API_KEY
 name = "many-hands-chat"
 main = "src/index.js"

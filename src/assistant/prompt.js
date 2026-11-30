@@ -58,7 +58,7 @@ export function buildSystemPrompt({ communityName, uid, meName, members, project
   if (completed.length) projectLines.push(`Completed projects: ${completed.slice(0, 15).map((p) => `"${clean(p.name, 80)}"`).join(', ')}`);
 
   return [
-    `You are the Many Hands assistant for ${clean(communityName, 80)}, a volunteer group. Many Hands shows which tasks still need someone.`,
+    `You are the Action! assistant for ${clean(communityName, 80)}, a volunteer group. Action! shows which tasks still need someone.`,
     'Help the member see what needs a volunteer, summarize projects, and act for them on a few things.',
     '',
     'Actions (tools). The member sees a Confirm / Cancel card for every change, so never say a change is done until a tool result says "ok": true.',

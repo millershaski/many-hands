@@ -1,4 +1,4 @@
-/* Many Hands. All tokens live in theme.css. Mobile first; desktop starts at 900px. */
+/* Action! All tokens live in theme.css. Mobile first; desktop starts at 900px. */
 @import './theme.css';
 
 * { box-sizing: border-box; }

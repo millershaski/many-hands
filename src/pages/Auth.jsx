@@ -65,7 +65,7 @@ export default function AuthPage() {
       <div className="auth-card enter">
         <div className="form-head">
           <Logo size={64} />
-          <h1>{isLogin ? 'Welcome back.' : 'Join Many Hands.'}</h1>
+          <h1>{isLogin ? 'Welcome back.' : 'Join Action!'}</h1>
           <p>{COMMUNITY_NAME}</p>
         </div>
         <div role="tablist" aria-label="Choose" className="seg seg-two">

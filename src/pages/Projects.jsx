@@ -44,7 +44,7 @@ export default function ProjectsPage() {
         <header className="app-header enter">
           {/* Phones only: the side pane shows the app name and your name on wide screens. */}
           <div className="app-header-bar">
-            <span className="app-brand"><Logo size={36} />Many Hands</span>
+            <span className="app-brand"><Logo size={36} />Action!</span>
             <Link to="/me" className="app-me" aria-label="Me" title="Me">
               <Avatar id={member.id} name={member.name} size={38} />
             </Link>

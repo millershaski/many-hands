@@ -76,10 +76,8 @@ export function Logo({ size = 26 }) {
   return (
     <span className="logo" style={{ width: size, height: size, borderRadius: size / 3.2 }} aria-hidden="true">
       <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M7 11V6.5a1.5 1.5 0 0 1 3 0V10" />
-        <path d="M10 10V5a1.5 1.5 0 0 1 3 0v5" />
-        <path d="M13 10V6a1.5 1.5 0 0 1 3 0v7" />
-        <path d="M7 11a1.5 1.5 0 0 0-3 0v2a8 8 0 0 0 8 8h1a5 5 0 0 0 5-5v-3" />
+        <path d="M12 4.5V14.5" strokeWidth="2.6" />
+        <circle cx="12" cy="19.5" r="1.6" fill="currentColor" stroke="none" />
       </svg>
     </span>
   );
