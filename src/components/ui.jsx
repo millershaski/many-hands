@@ -359,6 +359,8 @@ export function Modal({ title, variant = 'form', closeLabel = 'Cancel', onClose,
         inner.showModal();
       });
     }
+    // Opening moves focus to the first button; a field marked data-autofocus gets it instead.
+    dialog.querySelector('[data-autofocus]')?.focus();
     if (openAt.current) {
       // It stays hidden (see .modal-popover in styles.css) until it's placed, so it never flashes elsewhere.
       const { left, top } = popoverPosition(openAt.current, dialog.getBoundingClientRect(), { width: window.innerWidth, height: window.innerHeight });

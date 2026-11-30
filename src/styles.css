@@ -383,6 +383,10 @@ textarea.field { padding: var(--space-3) var(--space-4); line-height: 1.4; resiz
 .modal-popover .assign-list { padding: 0 var(--space-3); }
 .modal-popover .assign-row { min-height: 44px; gap: var(--space-3); }
 .modal-popover .assign-name { font-size: 15px; }
+/* The assign window's search stays in view while the list scrolls. */
+.assign-search { position: sticky; top: 0; z-index: 1; padding-top: var(--space-1); background: var(--surface-raised); }
+.modal-popover .assign-search .field { min-height: 40px; font-size: 15px; }
+.assign-none { margin: 0; padding: var(--space-3) 0; color: var(--ink-2); font-size: 14px; }
 .modal-popover .icon-grid { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: var(--space-2); }
 .modal-popover .icon-choice { min-height: 44px; }
 .assigned-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); }

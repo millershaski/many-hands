@@ -1,3 +1,4 @@
+import { filterMembers } from './filter.js';
 import { canChangeStatus, canEditTask } from './hierarchy.js';
 
 // The tabs above a project's task list. "To do" is everything not finished yet.
@@ -35,16 +36,29 @@ export const taskStatusButton = (task) => (task.status === 'done'
   : { label: 'Mark Complete', status: statusWhenChecked(true) });
 
 // The assign window. Anyone can take a task nobody holds ("Assign to me"). The task's owners
-// (see canEditTask) can also hand it to someone else, take it over themselves, or make it
-// unassigned again. Whoever holds it can only give it up (Unassigned). The current holder isn't
+// (see canEditTask) can also pick anyone from the list of people, themselves included, or make it
+// unassigned again. Whoever holds it can only give it up (Unassign). The current holder isn't
 // offered again.
 export function assignChoices(task, ctx, members) {
   const canEdit = canEditTask(task, ctx);
   const holds = Boolean(task.assigneeId) && task.assigneeId === ctx.uid;
   const me = !task.assigneeId || (canEdit && !holds);
-  const others = canEdit ? members.filter((m) => m.id !== ctx.uid && m.id !== task.assigneeId) : [];
-  return { me, others, unassign: Boolean(task.assigneeId) && (canEdit || holds) };
+  const people = canEdit ? members.filter((m) => m.id !== task.assigneeId) : [];
+  return { me, people, unassign: Boolean(task.assigneeId) && (canEdit || holds) };
+}
+
+// The assign window's search: it narrows down the list of people, by name or email (see
+// filterMembers). "Assign to me" and Unassign stay either way.
+export const searchAssignChoices = (choices, search) => ({ ...choices, people: filterMembers(choices.people, search) });
+
+// The assign window's rows, in order: Unassign first, then "Assign to me", then the list of people.
+export function assignRows({ me, people, unassign }) {
+  return [
+    ...(unassign ? [{ kind: 'unassign' }] : []),
+    ...(me ? [{ kind: 'me' }] : []),
+    ...people.map((person) => ({ kind: 'person', person })),
+  ];
 }
 
 // Whether the assign window has anything to offer, so the holder's name can open it.
-export const canOpenAssign = (choices) => choices.me || choices.others.length > 0 || choices.unassign;
+export const canOpenAssign = (choices) => choices.me || choices.people.length > 0 || choices.unassign;

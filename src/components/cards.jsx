@@ -9,7 +9,7 @@ import { projectPath, taskPath } from '../lib/paths.js';
 import { projectLook } from '../lib/project-look.js';
 import { canEditTask, canManageProject, collapsibleRows, projectCheckBlocker, projectStatusWhenChecked } from '../lib/hierarchy.js';
 import { projectSchedule } from '../lib/schedule.js';
-import { assignChoices, canCheckOff, canOpenAssign, statusChoices, statusWhenChecked } from '../lib/task-list.js';
+import { assignChoices, assignRows, canCheckOff, canOpenAssign, searchAssignChoices, statusChoices, statusWhenChecked } from '../lib/task-list.js';
 import { Avatar, DueBadge, ErrorNote, Icons, Modal, PROJECT_ICON, StatusBadge, StatusButton, TASK_STATUS, clickPoint, firstName } from './ui.jsx';
 
 // A project in a list: a colored tile matching its badge, its name, and a chevron.
@@ -45,13 +45,16 @@ export function ProjectCard({ project, selected }) {
   );
 }
 
-// The assign window: "Assign to me" first, then everyone else when you may hand the task to them
-// (see assignChoices). Picking someone assigns it and closes. It opens at the point at.
+// The assign window: Unassign and "Assign to me" first, then everyone, you included, when you may
+// hand the task to them (see assignChoices and assignRows), with a search box to find them. Picking someone assigns it and closes.
+// It opens at the point at.
 export function AssignPicker({ task, at, onClose }) {
   const { user, member, isAdmin } = useAuth();
   const { members, taskById, projectById } = useData();
   const { busy, error, run } = useAction();
-  const { me, others, unassign } = assignChoices(task, { uid: user.uid, isAdmin, taskById, projectById }, members);
+  const [search, setSearch] = useState('');
+  const choices = assignChoices(task, { uid: user.uid, isAdmin, taskById, projectById }, members);
+  const shown = searchAssignChoices(choices, search);
   const assign = (id) => run(async () => {
     // Taking a task nobody holds is a claim; anything else is an edit (firestore.rules allows each).
     if (id === user.uid && !task.assigneeId) await takeTask(task.id, id);
@@ -69,15 +72,32 @@ export function AssignPicker({ task, at, onClose }) {
   return (
     <Modal title={`Assign “${task.title}”`} at={at} onClose={onClose}>
       <div className="form assign-picker">
+        {choices.people.length > 0 && (
+          <label className="search-field assign-search">
+            <Icons.search />
+            <span className="sr-only">Search people</span>
+            <input
+              type="search"
+              className="field"
+              placeholder="Search people..."
+              data-autofocus
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </label>
+        )}
         <div className="assign-list">
-          {me && row(member, 'Assign to me')}
-          {others.map((person) => row(person, person.name))}
-          {unassign && (
-            <button type="button" className="assign-row assign-pick" disabled={busy} onClick={() => assign(null)}>
-              <span className="avatar avatar-none" aria-hidden="true">?</span>
-              <span className="assign-name">Unassigned</span>
-            </button>
-          )}
+          {assignRows(shown).map((r) => {
+            if (r.kind === 'me') return row(member, 'Assign to me');
+            if (r.kind === 'person') return row(r.person, r.person.id === user.uid ? `${r.person.name} (you)` : r.person.name);
+            return (
+              <button key="unassign" type="button" className="assign-row assign-pick" disabled={busy} onClick={() => assign(null)}>
+                <span className="avatar avatar-none" aria-hidden="true">?</span>
+                <span className="assign-name">Unassign</span>
+              </button>
+            );
+          })}
+          {choices.people.length > 0 && !shown.people.length && <p className="assign-none">No one matches "{search.trim()}".</p>}
         </div>
         <ErrorNote>{error}</ErrorNote>
       </div>
