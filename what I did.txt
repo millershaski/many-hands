@@ -10,6 +10,7 @@
 	- Changed the concept of "Issue" and "Task" to "Task" and "Subtask".
 	- Added "Projects", which are collections of tasks.
 	- Projects can be added to other projects as "sub projects".
+	- Subtasks and subprojects are now collapsible and expandable.
 	
 	
 [Untested]
