@@ -17,11 +17,8 @@ The idea is that things should be "Actionable". Users want to know, "what am I s
 
 
 
-
 [TODO]
-	- Add the user account button back to the side pane.
 	- Note that it must be an "app" (whatever that means)
-	- Stress test with many tasks and issues (check the exact assignment requirements. Use the agent to generate mock data as required).
 	
 
 
