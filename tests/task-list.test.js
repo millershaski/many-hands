@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TASK_FILTERS, assignChoices, canCheckOff, canOpenAssign, emptyTaskText, filterTaskRows, statusWhenChecked, taskStatusButton } from '../src/lib/task-list.js';
+import { TASK_FILTERS, assignChoices, canCheckOff, canOpenAssign, emptyTaskText, filterTaskRows, statusChoices, statusWhenChecked, taskStatusButton } from '../src/lib/task-list.js';
+import { TASK_STATUS } from '../src/assistant/plan.js';
 import { PROJECT_ICONS, isProjectIcon, projectLook } from '../src/lib/project-look.js';
 
 const row = (id, status, depth = 0) => ({ item: { id, status }, depth });
@@ -50,6 +51,13 @@ test('other members cannot tick off a task nobody holds', () => {
 test('ticking marks a task done, and unticking puts it back to To do', () => {
   assert.equal(statusWhenChecked(true), 'done');
   assert.equal(statusWhenChecked(false), 'todo');
+});
+test('the status window offers To do, Doing and Done, in that order, marking the current one', () => {
+  assert.deepEqual(statusChoices({ status: 'doing' }, TASK_STATUS), [
+    { status: 'todo', label: 'To do', current: false },
+    { status: 'doing', label: 'Doing', current: true },
+    { status: 'done', label: 'Done', current: false },
+  ]);
 });
 test('an unfinished task offers Mark Complete, which marks it done', () => {
   assert.deepEqual(taskStatusButton({ status: 'todo' }), { label: 'Mark Complete', status: 'done' });

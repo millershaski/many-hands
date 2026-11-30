@@ -6,10 +6,10 @@ import { useAction } from '../lib/errors.js';
 import { addComment, deleteComment, deleteTask, updateComment, updateTask } from '../lib/api.js';
 import { canDeleteTask, canEditTask, descendantIds, subtreeRows } from '../lib/hierarchy.js';
 import { projectPath, taskPath } from '../lib/paths.js';
-import { AssignPicker, CompleteButton, DueButton, TaskTree } from '../components/cards.jsx';
+import { AssignPicker, CompleteButton, DueButton, TaskStatus, TaskTree } from '../components/cards.jsx';
 import { assignChoices, canCheckOff, canOpenAssign, taskStatusButton } from '../lib/task-list.js';
 import { isOverdue } from '../lib/dates.js';
-import { Avatar, ConfirmRow, ErrorNote, Icons, InlineField, Modal, StatusBadge, formatWhen } from '../components/ui.jsx';
+import { Avatar, ConfirmRow, ErrorNote, Icons, InlineField, Modal, formatWhen } from '../components/ui.jsx';
 
 function Comment({ comment }) {
   const { user } = useAuth();
@@ -199,7 +199,6 @@ function Panel({ projectId, taskId }) {
             : <h1>{task.title}</h1>}
           <div className="row-badges">
             {/* Like the checkbox in task lists: for the holder and the task's owners. */}
-            {!checkable && !done && <StatusBadge status={task.status} />}
             <CompleteButton completed={done} action={taskStatusButton(task)} editable={checkable} busy={busy} what="task" onPress={setStatus} />
             <DueButton
               item={task}
@@ -209,6 +208,7 @@ function Panel({ projectId, taskId }) {
               iconSize={16}
               onChange={(dueDate) => run(() => updateTask(task.id, { dueDate }))}
             />
+            <TaskStatus task={task} editable={checkable} busy={busy} />
           </div>
           {task.assigneeId ? (
             <div className="assigned-row">

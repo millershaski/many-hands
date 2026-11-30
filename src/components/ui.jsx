@@ -40,7 +40,6 @@ export const Icons = {
   more: (p) => (<svg width="22" height="22" strokeWidth="2.6" {...svgProps} {...p}><path d="M12 5.5v.01M12 12v.01M12 18.5v.01" /></svg>),
   box: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><path d="M21 8l-9-5-9 5v8l9 5 9-5z" /><path d="M3 8l9 5 9-5M12 13v8" /></svg>),
   check: (p) => (<svg width="18" height="18" strokeWidth="2.4" {...svgProps} {...p}><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>),
-  reopen: (p) => (<svg width="16" height="16" strokeWidth="2.2" {...svgProps} {...p}><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3" /><path d="M4.5 4v4.5H9" /></svg>),
   checkCircle: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><circle cx="12" cy="12" r="9" /><path d="M8 12.5l2.5 2.5L16 9.5" /></svg>),
   archive: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><rect x="3" y="4" width="18" height="5" rx="1.5" /><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4" /></svg>),
   layers: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><path d="M12 3l9 5-9 5-9-5z" /><path d="M3 13l9 5 9-5" /></svg>),
@@ -127,6 +126,15 @@ const STATUS_TONE = { todo: 'todo', doing: 'open', done: 'covered', active: 'ope
 export function StatusBadge({ status }) {
   return (
     <span className={`badge tone-${STATUS_TONE[status]}`}>{TASK_STATUS[status] || PROJECT_STATUS[status]}</span>
+  );
+}
+
+// A task's status badge that can be pressed, to change the status.
+export function StatusButton({ status, label, disabled, onClick }) {
+  return (
+    <button type="button" className={`badge status-btn tone-${STATUS_TONE[status]}`} aria-label={label} title="Change status" disabled={disabled} onClick={onClick}>
+      {TASK_STATUS[status]}
+    </button>
   );
 }
 

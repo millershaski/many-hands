@@ -644,7 +644,11 @@ span.assignee-chip:hover { background: var(--card-tint); }
 .task-row-title { flex: 1; min-width: 0; font-size: 16px; font-weight: 600; }
 .task-row.is-done .task-row-title { color: var(--ink-2); text-decoration: line-through; }
 .task-row-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.task-holder, .icon-btn.task-take, .task-due { position: relative; z-index: 1; }
+.task-holder, .icon-btn.task-take, .task-due, .status-btn { position: relative; z-index: 1; }
+/* A status that opens the status window, like the due date beside it. */
+.status-btn { min-height: 32px; border: 0; cursor: pointer; font-family: inherit; }
+.status-btn:hover { box-shadow: inset 0 0 0 1px var(--separator-strong); }
+.status-current { flex-shrink: 0; margin-left: auto; color: var(--accent); }
 /* The date picker opens from the badge; its input stays out of sight underneath. */
 .task-due { display: inline-flex; }
 .task-due-btn { min-height: 32px; border: 0; cursor: pointer; font-family: inherit; }
@@ -653,12 +657,8 @@ span.assignee-chip:hover { background: var(--card-tint); }
 .icon-btn.task-take { width: 36px; height: 36px; background: transparent; color: var(--ink-2); }
 .icon-btn.task-take:hover { background: var(--fill); color: var(--ink); }
 .task-row .error-note { position: relative; z-index: 1; width: 100%; }
-/* Completed, on a project's or task's page: a green button with a reopen arrow, so it reads as pressable. */
-.pill.done-btn, .pill.done-btn:hover { gap: var(--space-2); padding: 0 var(--space-3) 0 var(--space-4); background: var(--covered-bg); color: var(--covered-fg); font-weight: 600; box-shadow: inset 0 0 0 1.5px currentColor; }
-.done-btn-reopen { display: inline-flex; margin-left: var(--space-1); padding-left: var(--space-2); border-left: 1.5px solid currentColor; opacity: 0.7; transition: opacity var(--dur-ui) var(--ease); }
-.done-btn-reopen svg { transition: transform var(--dur-ui) var(--ease); }
-.pill.done-btn:hover .done-btn-reopen, .pill.done-btn:focus-visible .done-btn-reopen { opacity: 1; }
-.pill.done-btn:hover .done-btn-reopen svg, .pill.done-btn:focus-visible .done-btn-reopen svg { transform: rotate(-40deg); }
+/* Completed, on a project's or task's page: an outlined green button, so it reads as pressable. */
+.pill.done-btn, .pill.done-btn:hover { gap: var(--space-2); padding: 0 var(--space-4); background: var(--covered-bg); color: var(--covered-fg); font-weight: 600; box-shadow: inset 0 0 0 1.5px currentColor; }
 .project-tile.project-tile-sm { width: 36px; height: 36px; border-radius: var(--radius-sm); }
 .project-tile-sm svg { width: 20px; height: 20px; }
 

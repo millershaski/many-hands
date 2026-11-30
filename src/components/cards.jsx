@@ -9,8 +9,8 @@ import { projectPath, taskPath } from '../lib/paths.js';
 import { projectLook } from '../lib/project-look.js';
 import { canEditTask, canManageProject, collapsibleRows, projectCheckBlocker, projectStatusWhenChecked } from '../lib/hierarchy.js';
 import { projectSchedule } from '../lib/schedule.js';
-import { assignChoices, canCheckOff, statusWhenChecked } from '../lib/task-list.js';
-import { Avatar, DueBadge, ErrorNote, Icons, Modal, PROJECT_ICON, StatusBadge, firstName } from './ui.jsx';
+import { assignChoices, canCheckOff, statusChoices, statusWhenChecked } from '../lib/task-list.js';
+import { Avatar, DueBadge, ErrorNote, Icons, Modal, PROJECT_ICON, StatusBadge, StatusButton, TASK_STATUS, firstName } from './ui.jsx';
 
 // A project in a list: a colored tile matching its badge, its name, and a chevron.
 // A project in a list: its tile, its name with "Completed" and its due date beneath, and a chevron.
@@ -85,9 +85,44 @@ export function AssignPicker({ task, onClose }) {
   );
 }
 
+// The status window: To do, Doing or Done. Picking one sets it and closes.
+function StatusPicker({ task, onClose }) {
+  const { busy, error, run } = useAction();
+  const pick = (status) => run(async () => {
+    if (status !== task.status) await updateTask(task.id, { status });
+    onClose();
+  });
+  return (
+    <Modal title={`Status of “${task.title}”`} onClose={onClose}>
+      <div className="form assign-picker">
+        <div className="assign-list">
+          {statusChoices(task, TASK_STATUS).map(({ status, label, current }) => (
+            <button key={status} type="button" className="assign-row assign-pick" aria-pressed={current} disabled={busy} onClick={() => pick(status)}>
+              <span className="assign-name">{label}</span>
+              {current && <Icons.check className="status-current" aria-hidden="true" />}
+            </button>
+          ))}
+        </div>
+        <ErrorNote>{error}</ErrorNote>
+      </div>
+    </Modal>
+  );
+}
+
+// A task's status. For whoever may change it (see canCheckOff), pressing it opens the status window.
+export function TaskStatus({ task, editable, busy }) {
+  const [picking, setPicking] = useState(false);
+  if (!editable) return <StatusBadge status={task.status} />;
+  return (
+    <>
+      <StatusButton status={task.status} label={`Status: ${TASK_STATUS[task.status]}. Change status`} disabled={busy} onClick={() => setPicking(true)} />
+      {picking && <StatusPicker task={task} onClose={() => setPicking(false)} />}
+    </>
+  );
+}
+
 // Mark Complete on a project's or task's page, from projectStatusButton or taskStatusButton
-// (action). Once it's completed, it turns into a green Completed button with a reopen arrow, which
-// reopens it. Without permission, a completed one shows a plain Completed badge.
+// (action). Once it's completed, it turns into a green Completed button, which reopens it. Without permission, a completed one shows a plain Completed badge.
 export function CompleteButton({ completed, action, editable, busy, blocker, what, onPress }) {
   if (!editable) {
     return completed ? <span className="badge badge-icon tone-covered"><Icons.check width="16" height="16" />Completed</span> : null;
@@ -104,7 +139,6 @@ export function CompleteButton({ completed, action, editable, busy, blocker, wha
       >
         <Icons.check />
         {action.label}
-        <span className="done-btn-reopen" aria-hidden="true"><Icons.reopen /></span>
       </button>
     );
   }
@@ -185,7 +219,7 @@ export function TaskRow({ task }) {
       />
       <Link to={taskPath(task)} className="stretched task-row-title">{task.title}</Link>
       <span className="task-row-meta">
-        <StatusBadge status={task.status} />
+        <TaskStatus task={task} editable={checkable} busy={busy} />
         <DueButton item={task} overdue={isOverdue(task)} editable={canEditTask(task, ctx)} busy={busy} onChange={(dueDate) => run(() => updateTask(task.id, { dueDate }))} />
         {task.assigneeId ? (
           <span className="task-holder" title={`Held by ${holder}`}>
