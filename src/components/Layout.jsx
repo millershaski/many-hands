@@ -1,13 +1,11 @@
-import { useEffect, useState } from 'react';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/auth.jsx';
 import { useData, useOnline } from '../lib/data.jsx';
-import { useAction } from '../lib/errors.js';
-import { generateStressData } from '../lib/stress-seed.js';
 import { navLinks } from '../lib/nav.js';
 import { pageOf, projectPath } from '../lib/paths.js';
 import AssistantMount from '../assistant/index.jsx';
-import { Avatar, ErrorNote, Icons, Loading, Logo } from './ui.jsx';
+import { Avatar, Icons, Loading, Logo } from './ui.jsx';
 
 const ICONS = {
   '/': Icons.home,
@@ -15,27 +13,6 @@ const ICONS = {
   '/calendar': Icons.calendar,
   '/admin': Icons.admin,
 };
-
-// Fills the app with stress test data (see stress-data.js), then opens the new project.
-function GenerateTestData() {
-  const { user } = useAuth();
-  const navigate = useNavigate();
-  const { busy, error, run } = useAction();
-  const [progress, setProgress] = useState(null);
-  const generate = () => run(async () => {
-    const projectId = await generateStressData(user.uid, setProgress);
-    navigate(projectPath(projectId));
-  });
-  const percent = progress ? Math.round((progress.done / progress.total) * 100) : 0;
-  return (
-    <div className="side-tools">
-      <button type="button" className="side-tool" disabled={busy} onClick={generate} title="Adds 20 test people and Stress Test Project, with 60 tasks and 240 subtasks">
-        {busy ? `Generating… ${percent}%` : 'Generate Test Data'}
-      </button>
-      <ErrorNote>{error}</ErrorNote>
-    </div>
-  );
-}
 
 // One <nav>: a bottom bar under 900px, a left sidebar from 900px up.
 export default function Layout() {
@@ -79,7 +56,6 @@ export default function Layout() {
             <span className="side-projects-empty">Projects are automatically added here</span>
           )}
         </nav>
-        <GenerateTestData />
         {member && (
           <NavLink to="/me" className="sidebar-me">
             <Avatar id={member.id} name={member.name} size={32} />

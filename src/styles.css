@@ -654,6 +654,8 @@ span.assignee-chip:hover { background: var(--card-tint); }
 .task-due-btn { min-height: 32px; border: 0; cursor: pointer; font-family: inherit; }
 .task-due-btn:hover { box-shadow: inset 0 0 0 1px var(--separator-strong); }
 .task-due-input { position: absolute; inset: auto 0 0 0; width: 100%; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+.task-holder-btn { display: inline-flex; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
+.task-holder-btn:hover .avatar, .task-holder-btn:focus-visible .avatar { box-shadow: 0 0 0 2px var(--link); }
 .icon-btn.task-take { width: 36px; height: 36px; background: transparent; color: var(--ink-2); }
 .icon-btn.task-take:hover { background: var(--fill); color: var(--ink); }
 .task-row .error-note { position: relative; z-index: 1; width: 100%; }

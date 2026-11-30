@@ -9,7 +9,7 @@ import { projectPath, taskPath } from '../lib/paths.js';
 import { projectLook } from '../lib/project-look.js';
 import { canEditTask, canManageProject, collapsibleRows, projectCheckBlocker, projectStatusWhenChecked } from '../lib/hierarchy.js';
 import { projectSchedule } from '../lib/schedule.js';
-import { assignChoices, canCheckOff, statusChoices, statusWhenChecked } from '../lib/task-list.js';
+import { assignChoices, canCheckOff, canOpenAssign, statusChoices, statusWhenChecked } from '../lib/task-list.js';
 import { Avatar, DueBadge, ErrorNote, Icons, Modal, PROJECT_ICON, StatusBadge, StatusButton, TASK_STATUS, firstName } from './ui.jsx';
 
 // A project in a list: a colored tile matching its badge, its name, and a chevron.
@@ -193,10 +193,11 @@ export function DueButton({ item, overdue, editable, busy, iconSize = 14, onChan
 }
 
 // One task in a list: a checkbox to tick it off, its title and status, and who holds it, or a
-// button to take it. TaskTree places it, indented under the task it belongs to.
+// button to assign it. Who holds it opens the assign window too, when there's anything to choose
+// there (see assignChoices). TaskTree places it, indented under the task it belongs to.
 export function TaskRow({ task }) {
   const { user, isAdmin } = useAuth();
-  const { nameOf, taskById, projectById } = useData();
+  const { nameOf, members, taskById, projectById } = useData();
   const { busy, error, run } = useAction();
   const [assigning, setAssigning] = useState(false);
   const done = task.status === 'done';
@@ -222,10 +223,23 @@ export function TaskRow({ task }) {
         <TaskStatus task={task} editable={checkable} busy={busy} />
         <DueButton item={task} overdue={isOverdue(task)} editable={canEditTask(task, ctx)} busy={busy} onChange={(dueDate) => run(() => updateTask(task.id, { dueDate }))} />
         {task.assigneeId ? (
-          <span className="task-holder" title={`Held by ${holder}`}>
-            <Avatar id={task.assigneeId} name={nameOf(task.assigneeId)} size={30} />
-            <span className="sr-only">Held by {holder}</span>
-          </span>
+          canOpenAssign(assignChoices(task, ctx, members)) ? (
+            <button
+              type="button"
+              className="task-holder task-holder-btn"
+              aria-label={`Held by ${holder}. Change who this is assigned to`}
+              title={`Held by ${holder}. Change who this is assigned to`}
+              disabled={busy}
+              onClick={() => setAssigning(true)}
+            >
+              <Avatar id={task.assigneeId} name={nameOf(task.assigneeId)} size={30} />
+            </button>
+          ) : (
+            <span className="task-holder" title={`Held by ${holder}`}>
+              <Avatar id={task.assigneeId} name={nameOf(task.assigneeId)} size={30} />
+              <span className="sr-only">Held by {holder}</span>
+            </span>
+          )
         ) : (
           <button
             type="button"
