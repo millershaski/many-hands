@@ -4,11 +4,12 @@ import { useAuth } from '../lib/auth.jsx';
 import { useComments, useData } from '../lib/data.jsx';
 import { useAction } from '../lib/errors.js';
 import { addComment, deleteComment, deleteTask, updateComment, updateTask } from '../lib/api.js';
-import { canChangeStatus, canDeleteTask, canEditTask, descendantIds, subtreeRows } from '../lib/hierarchy.js';
+import { canDeleteTask, canEditTask, descendantIds, subtreeRows } from '../lib/hierarchy.js';
 import { projectPath, taskPath } from '../lib/paths.js';
-import { AssignPicker, TaskTree } from '../components/cards.jsx';
-import { assignChoices, canOpenAssign } from '../lib/task-list.js';
-import { Avatar, ConfirmRow, DueBadge, ErrorNote, Icons, InlineField, Modal, StatusBadge, StatusSelect, formatWhen } from '../components/ui.jsx';
+import { AssignPicker, CompleteButton, DueButton, TaskTree } from '../components/cards.jsx';
+import { assignChoices, canCheckOff, canOpenAssign, taskStatusButton } from '../lib/task-list.js';
+import { isOverdue } from '../lib/dates.js';
+import { Avatar, ConfirmRow, ErrorNote, Icons, InlineField, Modal, StatusBadge, formatWhen } from '../components/ui.jsx';
 
 function Comment({ comment }) {
   const { user } = useAuth();
@@ -138,6 +139,8 @@ function Panel({ projectId, taskId }) {
   const mine = task.assigneeId === user.uid;
   const canEdit = canEditTask(task, ctx);
   const canDelete = canDeleteTask(task, ctx);
+  const done = task.status === 'done';
+  const checkable = canCheckOff(task, ctx);
   const assigneeName = task.assigneeId ? nameOf(task.assigneeId) : null;
   const subtasks = subtasksOf(task.id);
   // Everything under it, at any depth, disappears along with it.
@@ -195,10 +198,17 @@ function Panel({ projectId, taskId }) {
             ? <InlineField label="Title" className="field title-field" value={task.title} required maxLength={120} autoFocus onSave={(title) => run(() => updateTask(task.id, { title }))} />
             : <h1>{task.title}</h1>}
           <div className="row-badges">
-            {canChangeStatus(task, ctx) && task.assigneeId
-              ? <StatusSelect value={task.status} onChange={setStatus} disabled={busy} />
-              : <StatusBadge status={task.status} />}
-            <DueBadge item={task} />
+            {/* Like the checkbox in task lists: for the holder and the task's owners, once someone holds it. */}
+            {!checkable && !done && <StatusBadge status={task.status} />}
+            <CompleteButton completed={done} action={taskStatusButton(task)} editable={checkable} busy={busy} what="task" onPress={setStatus} />
+            <DueButton
+              item={task}
+              overdue={isOverdue(task)}
+              editable={canEdit}
+              busy={busy}
+              iconSize={16}
+              onChange={(dueDate) => run(() => updateTask(task.id, { dueDate }))}
+            />
           </div>
           {task.assigneeId ? (
             <div className="assigned-row">

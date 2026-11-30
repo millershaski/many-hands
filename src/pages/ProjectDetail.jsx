@@ -12,6 +12,8 @@ import {
   canManageProject,
   completeBlocker,
   descendantIds,
+  projectCheckBlocker,
+  projectStatusButton,
   projectTaskRows,
   reopenBlocker,
 } from '../lib/hierarchy.js';
@@ -20,8 +22,8 @@ import { isPinned, togglePin } from '../lib/side-pane.js';
 import { TASK_FILTERS, emptyTaskText, filterTaskRows } from '../lib/task-list.js';
 import { deleteProject, saveSidePane, setProjectIcon, updateProject } from '../lib/api.js';
 import { PROJECT_ICONS, projectLook } from '../lib/project-look.js';
-import { SubprojectCard, TaskTree } from '../components/cards.jsx';
-import { ActionsMenu, ConfirmRow, ErrorNote, Icons, InlineField, Modal, PROJECT_ICON, ScheduleBadge, StatusBadge } from '../components/ui.jsx';
+import { CompleteButton, DueButton, SubprojectCard, TaskTree } from '../components/cards.jsx';
+import { ActionsMenu, ConfirmRow, ErrorNote, Icons, InlineField, Modal, PROJECT_ICON, ScheduleBadge } from '../components/ui.jsx';
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
@@ -157,6 +159,9 @@ function ProjectPage({ projectId }) {
     else run(() => updateProject(project.id, { status }));
   };
 
+  const statusButton = projectStatusButton(project);
+  const statusBlocker = projectCheckBlocker(project, projects, { uid: user.uid, isAdmin });
+
   const togglePane = () => {
     const result = togglePin(sidePane, project.id);
     if (result.error) setError(result.error);
@@ -165,7 +170,7 @@ function ProjectPage({ projectId }) {
 
   const manageItems = canManage && (
     <>
-      <button type="button" className="menu-item" onClick={() => setStatus(completed ? 'active' : 'completed')} disabled={busy}>
+      <button type="button" className="menu-item" onClick={() => setStatus(statusButton.status)} disabled={busy}>
         {completed ? 'Reopen' : 'Mark complete'}
       </button>
       <Link to={`${projectPath(project.id)}/edit`} className="menu-item">Edit</Link>
@@ -226,16 +231,25 @@ function ProjectPage({ projectId }) {
             {project.description && <p className="lede preline">{project.description}</p>}
           </>
         )}
-        {(completed || project.dueDate || (isAdmin && !isCreator)) && (
+        {(completed || project.dueDate || canManage || (isAdmin && !isCreator)) && (
           <div className="meta-row">
-            {/* Only a finished project is marked; active is the normal state. */}
-            {completed && <StatusBadge status="completed" />}
-            {project.dueDate && (
-              <span className={`badge badge-icon ${schedule.status === 'overdue' ? 'tone-risk' : 'tone-todo'}`} title="Due date">
-                <Icons.calendar width="16" height="16" />
-                {schedule.status === 'overdue' && 'Overdue · '}{formatDue(project.dueDate)}
-              </span>
-            )}
+            <CompleteButton
+              completed={completed}
+              action={statusButton}
+              editable={canManage}
+              busy={busy}
+              blocker={statusBlocker}
+              what="project"
+              onPress={setStatus}
+            />
+            <DueButton
+              item={project}
+              overdue={schedule.status === 'overdue'}
+              editable={canManage}
+              busy={busy}
+              iconSize={16}
+              onChange={(dueDate) => run(() => updateProject(project.id, { dueDate }))}
+            />
             {isAdmin && !isCreator && <span className="admin-note"><Icons.admin width="16" height="16" />You can manage this as an admin.</span>}
           </div>
         )}

@@ -24,6 +24,12 @@ export function emptyTaskText(filter = 'all') {
 export const canCheckOff = (task, ctx) => Boolean(task.assigneeId) && canChangeStatus(task, ctx);
 export const statusWhenChecked = (checked) => (checked ? 'done' : 'todo');
 
+// The button beside a task's due date on its page, for the same people as the checkbox:
+// Mark Complete, which turns into Completed. Pressing Completed puts the task back to To do.
+export const taskStatusButton = (task) => (task.status === 'done'
+  ? { label: 'Completed', status: statusWhenChecked(false) }
+  : { label: 'Mark Complete', status: statusWhenChecked(true) });
+
 // The assign window. Anyone can take a task nobody holds ("Assign to me"). The task's owners
 // (see canEditTask) can also hand it to someone else, take it over themselves, or make it
 // unassigned again. Whoever holds it can only give it up (Unassigned). The current holder isn't

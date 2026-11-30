@@ -14,6 +14,7 @@ import {
   descendantIds,
   moveTargets,
   projectCheckBlocker,
+  projectStatusButton,
   projectStatusWhenChecked,
   projectTaskRows,
   reopenBlocker,
@@ -205,6 +206,10 @@ test("a completed subproject can't be unticked while the project above it is com
 test('ticking completes a project, and unticking reopens it', () => {
   assert.equal(projectStatusWhenChecked(true), 'completed');
   assert.equal(projectStatusWhenChecked(false), 'active');
+});
+test('an active project offers Mark Complete, and pressing Completed on a completed one reopens it', () => {
+  assert.deepEqual(projectStatusButton(project('p1')), { label: 'Mark Complete', status: 'completed' });
+  assert.deepEqual(projectStatusButton(project('p1', { status: 'completed' })), { label: 'Completed', status: 'active' });
 });
 test('subprojects can only be added to an active project', () => {
   assert.equal(canAddSubproject(project('p1')), true);

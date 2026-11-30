@@ -118,10 +118,8 @@ button:disabled { cursor: default; opacity: 0.6; }
 .tone-open { background: var(--open-bg); color: var(--open-fg); }
 .tone-todo { background: var(--todo-bg); color: var(--ink); }
 .badge-due { align-self: flex-start; }
-.row-badges { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.row-badges { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .tone-accent { background: var(--accent); color: var(--on-accent); }
-.badge-select { appearance: none; min-height: var(--tap); padding-right: calc(var(--space-3) + 18px); border: 0; cursor: pointer; font-family: inherit; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: calc(100% - 15px) 50%, calc(100% - 10px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
-.badge-select option { background: var(--surface-raised); color: var(--ink); }
 .lock { display: inline-flex; align-items: center; gap: var(--space-2); font-size: 14px; color: var(--ink-2); }
 .lock svg { flex-shrink: 0; }
 
@@ -653,6 +651,12 @@ span.assignee-chip:hover { background: var(--card-tint); }
 .icon-btn.task-take { width: 36px; height: 36px; background: transparent; color: var(--ink-2); }
 .icon-btn.task-take:hover { background: var(--fill); color: var(--ink); }
 .task-row .error-note { position: relative; z-index: 1; width: 100%; }
+/* Completed, on a project's or task's page: a green button with a reopen arrow, so it reads as pressable. */
+.pill.done-btn, .pill.done-btn:hover { gap: var(--space-2); padding: 0 var(--space-3) 0 var(--space-4); background: var(--covered-bg); color: var(--covered-fg); font-weight: 600; box-shadow: inset 0 0 0 1.5px currentColor; }
+.done-btn-reopen { display: inline-flex; margin-left: var(--space-1); padding-left: var(--space-2); border-left: 1.5px solid currentColor; opacity: 0.7; transition: opacity var(--dur-ui) var(--ease); }
+.done-btn-reopen svg { transition: transform var(--dur-ui) var(--ease); }
+.pill.done-btn:hover .done-btn-reopen, .pill.done-btn:focus-visible .done-btn-reopen { opacity: 1; }
+.pill.done-btn:hover .done-btn-reopen svg, .pill.done-btn:focus-visible .done-btn-reopen svg { transform: rotate(-40deg); }
 .project-tile.project-tile-sm { width: 36px; height: 36px; border-radius: var(--radius-sm); }
 .project-tile-sm svg { width: 20px; height: 20px; }
 

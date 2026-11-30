@@ -125,6 +125,12 @@ export function projectCheckBlocker(project, projects, ctx) {
 }
 export const projectStatusWhenChecked = (checked) => (checked ? 'completed' : 'active');
 
+// The button beside a project's due date on its page: Mark Complete, which turns into Completed.
+// Pressing Completed reopens the project.
+export const projectStatusButton = (project) => (project.status === 'completed'
+  ? { label: 'Completed', status: 'active' }
+  : { label: 'Mark Complete', status: 'completed' });
+
 // ---- permissions (the same as firestore.rules) ----
 
 // The project's creator or an admin can rename, complete, reopen or delete it.

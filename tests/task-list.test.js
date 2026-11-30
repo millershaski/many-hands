@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TASK_FILTERS, assignChoices, canCheckOff, canOpenAssign, emptyTaskText, filterTaskRows, statusWhenChecked } from '../src/lib/task-list.js';
+import { TASK_FILTERS, assignChoices, canCheckOff, canOpenAssign, emptyTaskText, filterTaskRows, statusWhenChecked, taskStatusButton } from '../src/lib/task-list.js';
 import { PROJECT_ICONS, isProjectIcon, projectLook } from '../src/lib/project-look.js';
 
 const row = (id, status, depth = 0) => ({ item: { id, status }, depth });
@@ -47,6 +47,13 @@ test('a task nobody holds cannot be ticked off, even by its creator', () => {
 test('ticking marks a task done, and unticking puts it back to To do', () => {
   assert.equal(statusWhenChecked(true), 'done');
   assert.equal(statusWhenChecked(false), 'todo');
+});
+test('an unfinished task offers Mark Complete, which marks it done', () => {
+  assert.deepEqual(taskStatusButton({ status: 'todo' }), { label: 'Mark Complete', status: 'done' });
+  assert.deepEqual(taskStatusButton({ status: 'doing' }), { label: 'Mark Complete', status: 'done' });
+});
+test('a done task shows Completed, and pressing it puts the task back to To do', () => {
+  assert.deepEqual(taskStatusButton({ status: 'done' }), { label: 'Completed', status: 'todo' });
 });
 
 // ---- project tiles ----

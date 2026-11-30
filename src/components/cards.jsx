@@ -85,15 +85,45 @@ export function AssignPicker({ task, onClose }) {
   );
 }
 
-// A task's or subproject's due date on its card, with a calendar icon. Whoever may change it can
+// Mark Complete on a project's or task's page, from projectStatusButton or taskStatusButton
+// (action). Once it's completed, it turns into a green Completed button with a reopen arrow, which
+// reopens it. Without permission, a completed one shows a plain Completed badge.
+export function CompleteButton({ completed, action, editable, busy, blocker, what, onPress }) {
+  if (!editable) {
+    return completed ? <span className="badge badge-icon tone-covered"><Icons.check width="16" height="16" />Completed</span> : null;
+  }
+  if (completed) {
+    return (
+      <button
+        type="button"
+        className="pill pill-sm done-btn"
+        aria-label={`${action.label}. Reopen this ${what}`}
+        title={blocker || `Reopen this ${what}`}
+        disabled={busy}
+        onClick={() => onPress(action.status)}
+      >
+        <Icons.check />
+        {action.label}
+        <span className="done-btn-reopen" aria-hidden="true"><Icons.reopen /></span>
+      </button>
+    );
+  }
+  return (
+    <button type="button" className="pill pill-sm pill-outline" title={blocker || undefined} disabled={busy} onClick={() => onPress(action.status)}>
+      {action.label}
+    </button>
+  );
+}
+
+// A task's or project's due date, with a calendar icon. Whoever may change it can
 // click it to pick a new date (the picker's Clear button removes it); everyone else just sees the
 // date, if there is one.
-function DueButton({ item, overdue, editable, busy, onChange }) {
+export function DueButton({ item, overdue, editable, busy, iconSize = 14, onChange }) {
   const input = useRef(null);
   const text = item.dueDate ? `${overdue ? 'Overdue · ' : ''}${formatDue(item.dueDate)}` : '';
   const tone = overdue ? 'tone-risk' : 'tone-todo';
   if (!editable) {
-    return text ? <span className={`badge badge-icon ${tone}`} title="Due date"><Icons.calendar width="14" height="14" />{text}</span> : null;
+    return text ? <span className={`badge badge-icon ${tone}`} title="Due date"><Icons.calendar width={iconSize} height={iconSize} />{text}</span> : null;
   }
   const open = () => {
     try {
@@ -112,7 +142,7 @@ function DueButton({ item, overdue, editable, busy, onChange }) {
         disabled={busy}
         onClick={open}
       >
-        <Icons.calendar width="14" height="14" />
+        <Icons.calendar width={iconSize} height={iconSize} />
         {text}
       </button>
       <input
