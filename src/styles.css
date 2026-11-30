@@ -79,6 +79,8 @@ button:disabled { cursor: default; opacity: 0.6; }
 .pill-danger, .pill-danger:hover { background: var(--danger); color: var(--on-danger); font-weight: 600; }
 /* A round button holding just an icon, like "+". Give it an aria-label, since there's no text. */
 .pill.pill-icon { width: var(--tap); height: var(--tap); padding: 0; }
+.pill.pill-icon-sm { width: 36px; height: 36px; min-height: 36px; }
+.pill-icon-sm svg { width: 18px; height: 18px; }
 .pill-plain, .pill-plain:hover { background: var(--surface-raised); color: var(--ink); font-weight: 600; }
 .textlink {
   display: inline-flex;
@@ -118,10 +120,8 @@ button:disabled { cursor: default; opacity: 0.6; }
 .tone-open { background: var(--open-bg); color: var(--open-fg); }
 .tone-todo { background: var(--todo-bg); color: var(--ink); }
 .badge-due { align-self: flex-start; }
-.row-badges { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.row-badges { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .tone-accent { background: var(--accent); color: var(--on-accent); }
-.badge-select { appearance: none; min-height: var(--tap); padding-right: calc(var(--space-3) + 18px); border: 0; cursor: pointer; font-family: inherit; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: calc(100% - 15px) 50%, calc(100% - 10px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
-.badge-select option { background: var(--surface-raised); color: var(--ink); }
 .lock { display: inline-flex; align-items: center; gap: var(--space-2); font-size: 14px; color: var(--ink-2); }
 .lock svg { flex-shrink: 0; }
 
@@ -238,7 +238,7 @@ button:disabled { cursor: default; opacity: 0.6; }
 }
 /* The hover shadow sits on its own layer, so the lift only animates transform and opacity. */
 .card::before { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--shadow-hover); opacity: 0; transition: opacity var(--dur-ui) var(--ease); pointer-events: none; }
-a.card:hover, a.card:focus-visible, .task-card:hover { color: var(--ink); }
+a.card:hover, a.card:focus-visible { color: var(--ink); }
 a.card:focus-visible::before { opacity: 1; }
 .card h3 { font-size: 20px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; min-width: 0; }
 .clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
@@ -249,14 +249,7 @@ a.card:focus-visible::before { opacity: 1; }
 .stretched::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
 .stretched:focus-visible { outline: none; }
 .stretched:focus-visible::after { outline: 3px solid var(--link); outline-offset: 2px; }
-.task-card { border-radius: var(--radius-card-sm); padding: var(--space-5); gap: var(--space-2); }
-.task-card h3 { font-size: 18px; line-height: 1.25; }
-.task-card-lg { border-radius: var(--radius-card); padding: var(--space-6); gap: var(--space-2); }
-.task-card-lg h3 { font-size: 20px; line-height: 1.2; }
-.task-card.is-mine { box-shadow: 0 0 0 2px var(--link); }
-.task-card-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-top: var(--space-2); }
 .take { position: relative; z-index: 1; margin-left: auto; }
-.task-card-foot .error-note { position: relative; z-index: 1; width: 100%; }
 .my-task { background: var(--card-tint); }
 .band-alt .my-task { background: var(--surface); }
 .my-task { border-radius: var(--radius-card-sm); padding: var(--space-5) var(--space-6); gap: var(--space-2); }
@@ -357,6 +350,10 @@ textarea.field { padding: var(--space-3) var(--space-4); line-height: 1.4; resiz
 .assign-list { padding: var(--space-1) var(--space-5); border-radius: var(--radius-card); background: var(--card-tint); }
 .assign-row { display: flex; align-items: center; gap: var(--space-4); min-height: 60px; cursor: pointer; }
 .assign-row + .assign-row { box-shadow: 0 -1px 0 var(--separator); }
+/* The assign window: each person is a button. */
+.assign-picker { padding-top: var(--space-6); }
+.assign-pick { width: 100%; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; }
+.assign-pick:hover .assign-name { color: var(--link); }
 .assign-row input { flex-shrink: 0; width: 22px; height: 22px; margin: 0; accent-color: var(--accent); cursor: pointer; }
 .assign-name { display: flex; flex-direction: column; gap: var(--space-0); font-size: 17px; font-weight: 500; min-width: 0; line-height: 1.3; }
 .assign-name small { font-size: 14px; font-weight: 400; color: var(--ink-2); }
@@ -382,6 +379,8 @@ textarea.field { padding: var(--space-3) var(--space-4); line-height: 1.4; resiz
 .panel-body.gone { align-items: center; padding-top: var(--space-24); text-align: center; gap: var(--space-3); }
 .assignee-chip { display: inline-flex; align-items: center; gap: var(--space-3); min-height: var(--tap); padding: var(--space-1) var(--space-4) var(--space-1) var(--space-1); border-radius: var(--radius-pill); background: var(--card-tint); color: var(--ink); font-size: 16px; text-decoration: none; }
 .assignee-chip:hover { background: var(--todo-bg); color: var(--ink); }
+button.assignee-chip { border: 0; font-family: inherit; cursor: pointer; }
+span.assignee-chip:hover { background: var(--card-tint); }
 .take-box { display: flex; align-items: center; }
 .take-box .take { margin-left: 0; }
 .desc-card { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-6); border-radius: var(--radius-card); background: var(--card-tint); }
@@ -389,7 +388,6 @@ textarea.field { padding: var(--space-3) var(--space-4); line-height: 1.4; resiz
 .owner-box { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-5); border-radius: var(--radius-card); background: var(--card-tint); }
 .owner-box .seg { background: var(--surface-raised); }
 .owner-box .seg-item.is-on { background: var(--fill); }
-.lock-box { align-self: flex-start; padding: var(--space-3) var(--space-5); border-radius: var(--radius-card-sm); background: var(--card-tint); }
 
 .comments { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-6) var(--space-5); border-radius: var(--radius-card); background: var(--card-tint); }
 .comments h2 { font-size: 28px; line-height: 1.1; font-weight: 700; letter-spacing: var(--tracking-head); }
@@ -524,8 +522,8 @@ textarea.field { padding: var(--space-3) var(--space-4); line-height: 1.4; resiz
 
   /* Hover: cards lift with a soft shadow; buttons grow a little and brighten. */
   @media (hover: hover) {
-    a.card:hover, .task-card:hover { transform: translateY(-4px) scale(1.01); }
-    a.card:hover::before, .task-card:hover::before { opacity: 1; }
+    a.card:hover { transform: translateY(-4px) scale(1.01); }
+    a.card:hover::before { opacity: 1; }
     .pill:hover:not(:disabled) { transform: scale(1.02); }
     .pill:hover:not(:disabled)::after { opacity: 1; }
   }
@@ -538,11 +536,11 @@ textarea.field { padding: var(--space-3) var(--space-4); line-height: 1.4; resiz
 
 /* ---- Projects, subprojects and subtasks ---- */
 .task-list { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-.task-row.is-sub { margin-left: calc(var(--depth) * var(--space-5)); }
-/* The All Projects list: an arrow to open or close a project's subprojects, beside its card. */
-.project-row { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
-.project-row.is-sub { margin-left: calc(var(--depth) * var(--space-5)); }
-.project-row > .card { flex: 1; }
+/* Lists that open and close (All Projects, and tasks with their subtasks): an arrow beside each
+   item that has something under it. */
+.tree-row { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
+.tree-row.is-sub { margin-left: calc(var(--depth) * var(--space-5)); }
+.tree-row > .card { flex: 1; }
 .tree-toggle { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 32px; height: var(--tap); padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--ink-2); }
 .tree-toggle:hover { background: var(--fill); color: var(--ink); }
 .tree-toggle svg { transition: transform var(--dur-ui) var(--ease); }
@@ -572,10 +570,12 @@ textarea.field { padding: var(--space-3) var(--space-4); line-height: 1.4; resiz
 .search-field svg { position: absolute; top: 50%; left: var(--space-4); transform: translateY(-50%); color: var(--ink-2); pointer-events: none; }
 .search-field .field { padding-left: 46px; }
 .pill.add-btn { width: 54px; height: 54px; flex-shrink: 0; border-radius: var(--radius-md); }
+.list-title { display: flex; align-items: center; gap: var(--space-3); }
 .list-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); }
 
 .card.project-card { flex-direction: row; align-items: center; gap: var(--space-4); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--surface); box-shadow: 0 0 0 1px var(--separator), var(--shadow-xs); }
-.project-card h3 { font-size: 18px; }
+.project-card h3 { font-size: 18px; overflow-wrap: break-word; }
+.project-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
 .project-card.is-selected { background: var(--accent-soft); box-shadow: 0 0 0 2px var(--link); }
 .tone-project { background: var(--accent-soft); color: var(--link); }
 .project-tile { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 52px; height: 52px; border-radius: var(--radius-md); }
@@ -609,7 +609,6 @@ textarea.field { padding: var(--space-3) var(--space-4); line-height: 1.4; resiz
 .hero.hero-project { align-items: flex-start; gap: var(--space-4); padding: var(--space-3) var(--gutter) var(--space-6); text-align: left; }
 .hero-project .display-sm { font-size: 34px; }
 .hero-project .meta-row, .hero-project .crumbs { justify-content: flex-start; }
-.project-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: var(--space-3); width: 100%; }
 .pill.pill-square { gap: var(--space-2); min-height: 50px; padding: 0 var(--space-4); border-radius: var(--radius-md); font-size: 16px; font-weight: 600; }
 .pill.pill-outline, .pill.pill-outline:hover { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--separator-strong); }
 
@@ -645,10 +644,23 @@ textarea.field { padding: var(--space-3) var(--space-4); line-height: 1.4; resiz
 .task-row-title { flex: 1; min-width: 0; font-size: 16px; font-weight: 600; }
 .task-row.is-done .task-row-title { color: var(--ink-2); text-decoration: line-through; }
 .task-row-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.task-holder, .icon-btn.task-take { position: relative; z-index: 1; }
+.task-holder, .icon-btn.task-take, .task-due, .status-btn { position: relative; z-index: 1; }
+/* A status that opens the status window, like the due date beside it. */
+.status-btn { min-height: 32px; border: 0; cursor: pointer; font-family: inherit; }
+.status-btn:hover { box-shadow: inset 0 0 0 1px var(--separator-strong); }
+.status-current { flex-shrink: 0; margin-left: auto; color: var(--accent); }
+/* The date picker opens from the badge; its input stays out of sight underneath. */
+.task-due { display: inline-flex; }
+.task-due-btn { min-height: 32px; border: 0; cursor: pointer; font-family: inherit; }
+.task-due-btn:hover { box-shadow: inset 0 0 0 1px var(--separator-strong); }
+.task-due-input { position: absolute; inset: auto 0 0 0; width: 100%; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; }
 .icon-btn.task-take { width: 36px; height: 36px; background: transparent; color: var(--ink-2); }
 .icon-btn.task-take:hover { background: var(--fill); color: var(--ink); }
 .task-row .error-note { position: relative; z-index: 1; width: 100%; }
+/* Completed, on a project's or task's page: an outlined green button, so it reads as pressable. */
+.pill.done-btn, .pill.done-btn:hover { gap: var(--space-2); padding: 0 var(--space-4); background: var(--covered-bg); color: var(--covered-fg); font-weight: 600; box-shadow: inset 0 0 0 1.5px currentColor; }
+.project-tile.project-tile-sm { width: 36px; height: 36px; border-radius: var(--radius-sm); }
+.project-tile-sm svg { width: 20px; height: 20px; }
 
 /* The side pane's own project list. Wide screens only: the phone bar has no room for it. */
 .side-projects, .pin-toggle { display: none; }
@@ -718,7 +730,6 @@ textarea.field { padding: var(--space-3) var(--space-4); line-height: 1.4; resiz
   .detail-bar { position: static; padding: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
   .hero.hero-project { padding: 0; }
   .hero-project .display-sm { font-size: 44px; }
-  .project-actions { display: flex; flex-wrap: wrap; width: auto; }
   .dark-band { margin: 0; padding: var(--space-6) var(--space-7); }
   .ring { width: 168px; height: 168px; }
   .ring-text { font-size: 13px; }

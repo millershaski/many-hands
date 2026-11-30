@@ -8,8 +8,6 @@ export const TASK_STATUS = { todo: 'To do', doing: 'Doing', done: 'Done' };
 
 export const firstName = (name = '') => name.trim().split(/\s+/)[0];
 
-// Member Workload Indicator: "(1 active task)" or "(3 active tasks)".
-export const workloadLabel = (count) => `(${count} active ${count === 1 ? 'task' : 'tasks'})`;
 
 export function formatWhen(timestamp) {
   const date = timestamp?.toDate?.();
@@ -41,6 +39,7 @@ export const Icons = {
   arrowLeft: (p) => (<svg width="22" height="22" strokeWidth="2" {...svgProps} {...p}><path d="M19 12H5M11 6l-6 6 6 6" /></svg>),
   more: (p) => (<svg width="22" height="22" strokeWidth="2.6" {...svgProps} {...p}><path d="M12 5.5v.01M12 12v.01M12 18.5v.01" /></svg>),
   box: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><path d="M21 8l-9-5-9 5v8l9 5 9-5z" /><path d="M3 8l9 5 9-5M12 13v8" /></svg>),
+  check: (p) => (<svg width="18" height="18" strokeWidth="2.4" {...svgProps} {...p}><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>),
   checkCircle: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><circle cx="12" cy="12" r="9" /><path d="M8 12.5l2.5 2.5L16 9.5" /></svg>),
   archive: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><rect x="3" y="4" width="18" height="5" rx="1.5" /><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4" /></svg>),
   layers: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><path d="M12 3l9 5-9 5-9-5z" /><path d="M3 13l9 5 9-5" /></svg>),
@@ -130,20 +129,15 @@ export function StatusBadge({ status }) {
   );
 }
 
-// A native select styled like the status badge, so it is still readable and keyboard friendly.
-export function StatusSelect({ value, onChange, disabled }) {
+// A task's status badge that can be pressed, to change the status.
+export function StatusButton({ status, label, disabled, onClick }) {
   return (
-    <select
-      aria-label="Status"
-      className={`badge badge-select tone-${STATUS_TONE[value]}`}
-      value={value}
-      disabled={disabled}
-      onChange={(e) => onChange(e.target.value)}
-    >
-      {Object.entries(TASK_STATUS).map(([key, text]) => <option key={key} value={key}>{text}</option>)}
-    </select>
+    <button type="button" className={`badge status-btn tone-${STATUS_TONE[status]}`} aria-label={label} title="Change status" disabled={disabled} onClick={onClick}>
+      {TASK_STATUS[status]}
+    </button>
   );
 }
+
 
 // The text says "Overdue", so the warning never depends on color alone.
 export function DueBadge({ item }) {

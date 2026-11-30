@@ -67,3 +67,12 @@ test('monthDays covers whole Sunday-to-Saturday weeks', () => {
   assert.equal(new Set(march).size, march.length);
   assert.ok(march.includes('2026-03-08') && march.includes('2026-03-09'));
 });
+
+test('dueText shows the date, marked when overdue, and nothing without a date', async () => {
+  const { dueText, formatDue: fmt } = await import('../src/lib/dates.js');
+  assert.equal(dueText({ dueDate: '2026-11-20', status: 'todo' }, now), fmt('2026-11-20', now));
+  assert.equal(dueText({ dueDate: '2026-11-05', status: 'todo' }, now), `Overdue · ${fmt('2026-11-05', now)}`);
+  assert.equal(dueText({ dueDate: '2026-11-05', status: 'done' }, now), fmt('2026-11-05', now));
+  assert.equal(dueText({ dueDate: null, status: 'todo' }, now), '');
+  assert.equal(dueText({ status: 'todo' }, now), '');
+});

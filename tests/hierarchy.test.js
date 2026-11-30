@@ -4,6 +4,7 @@ import {
   PROJECT_STATUS,
   ancestorsOf,
   canAddSubproject,
+  canChangeStatus,
   canDeleteTask,
   canEditTask,
   canManageProject,
@@ -12,8 +13,12 @@ import {
   completeBlocker,
   descendantIds,
   moveTargets,
+  projectCheckBlocker,
+  projectStatusButton,
+  projectStatusWhenChecked,
   projectTaskRows,
   reopenBlocker,
+  subtreeRows,
   tree,
   visibleProjects,
   visibleTasks,
@@ -122,6 +127,19 @@ test('an empty list stays empty', () => {
   assert.deepEqual(collapsibleRows([], new Set(['a'])), []);
 });
 
+// ---- a task's subtasks ----
+test('subtreeRows lists everything under a task, depth-first, its own subtasks at depth 0', () => {
+  const tasks = [task('t'), task('a', { parentId: 't' }), task('b', { parentId: 't' }), task('a1', { parentId: 'a' }), task('other')];
+  assert.deepEqual(rows(subtreeRows(tasks, 't')), [['a', 0], ['a1', 1], ['b', 0]]);
+});
+test('subtreeRows of a task with no subtasks is empty', () => {
+  assert.deepEqual(subtreeRows([task('t')], 't'), []);
+});
+test('subtreeRows stops at a loop', () => {
+  const tasks = [task('t', { parentId: 'b' }), task('b', { parentId: 't' })];
+  assert.deepEqual(rows(subtreeRows(tasks, 't')), [['b', 0]]);
+});
+
 // ---- moving a task ----
 test('a task can move under any other task in its project', () => {
   const tasks = [task('a'), task('b'), task('b1', { parentId: 'b' }), task('x', { projectId: 'p2' })];
@@ -166,6 +184,33 @@ test('a subproject of an active project, or a top-level project, can be reopened
   assert.equal(reopenBlocker(projects[1], projects), '');
   assert.equal(reopenBlocker(projects[2], projects), '');
 });
+test("a subproject's checkbox works for its creator or an admin once nothing blocks it", () => {
+  const projects = [project('Parent', { createdBy: 'pat' }), project('s', { parentId: 'Parent', createdBy: 'ann' })];
+  assert.equal(projectCheckBlocker(projects[1], projects, { uid: 'ann' }), '');
+  assert.equal(projectCheckBlocker(projects[1], projects, { uid: 'bob', isAdmin: true }), '');
+});
+test("anyone else can't tick or untick a subproject, and is told who can", () => {
+  const open = project('s', { createdBy: 'ann' });
+  const done = project('s', { createdBy: 'ann', status: 'completed' });
+  assert.equal(projectCheckBlocker(open, [open], { uid: 'pat' }), 'Only whoever started this project can mark it complete.');
+  assert.equal(projectCheckBlocker(done, [done], { uid: 'pat' }), 'Only whoever started this project can reopen it.');
+});
+test("a subproject can't be ticked while its own subprojects are open, and says which", () => {
+  const projects = [project('s'), project('Paint', { parentId: 's' })];
+  assert.equal(projectCheckBlocker(projects[0], projects, { uid: 'owner' }), 'Complete its subproject first: “Paint”.');
+});
+test("a completed subproject can't be unticked while the project above it is completed", () => {
+  const projects = [project('Parent', { status: 'completed' }), project('s', { parentId: 'Parent', status: 'completed' })];
+  assert.equal(projectCheckBlocker(projects[1], projects, { uid: 'owner' }), 'Reopen “Parent” first. A completed project can\'t have open subprojects.');
+});
+test('ticking completes a project, and unticking reopens it', () => {
+  assert.equal(projectStatusWhenChecked(true), 'completed');
+  assert.equal(projectStatusWhenChecked(false), 'active');
+});
+test('an active project offers Mark Complete, and pressing Completed on a completed one reopens it', () => {
+  assert.deepEqual(projectStatusButton(project('p1')), { label: 'Mark Complete', status: 'completed' });
+  assert.deepEqual(projectStatusButton(project('p1', { status: 'completed' })), { label: 'Completed', status: 'active' });
+});
 test('subprojects can only be added to an active project', () => {
   assert.equal(canAddSubproject(project('p1')), true);
   assert.equal(canAddSubproject(project('p1', { status: 'completed' })), false);
@@ -188,8 +233,16 @@ const ctxFor = (uid, isAdmin = false) => ({
   projectById: new Map([['p1', project('p1', { createdBy: 'owner' })]]),
 });
 
-test('the holder, the creator, the creator of the task above, and the project creator can edit a task', () => {
-  for (const uid of ['hal', 'sam', 'pat', 'owner']) assert.equal(canEditTask(sub, ctxFor(uid)), true, uid);
+test('the creator, the creator of the task above, and the project creator can edit a task', () => {
+  for (const uid of ['sam', 'pat', 'owner']) assert.equal(canEditTask(sub, ctxFor(uid)), true, uid);
+});
+test('whoever holds a task cannot edit it', () => {
+  assert.equal(canEditTask(sub, ctxFor('hal')), false);
+});
+test("the holder and the owners can change a task's status; others cannot", () => {
+  for (const uid of ['hal', 'sam', 'pat', 'owner']) assert.equal(canChangeStatus(sub, ctxFor(uid)), true, uid);
+  assert.equal(canChangeStatus(sub, ctxFor('stranger')), false);
+  assert.equal(canChangeStatus(sub, ctxFor('stranger', true)), false);
 });
 test('anyone else cannot edit a task, and neither can an admin', () => {
   assert.equal(canEditTask(sub, ctxFor('stranger')), false);

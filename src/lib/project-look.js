@@ -23,8 +23,10 @@ export const isProjectIcon = (key) => ICON_KEYS.has(key);
 
 // How a project looks in a list: the colored tile and icon beside its name.
 // Green while active; a green check once completed. A picked icon (Change project icon) replaces
-// the automatic one, but the color still shows whether it's completed.
-export function projectLook(project) {
-  const auto = project.status === 'completed' ? { tone: 'covered', icon: 'check' } : { tone: 'project', icon: 'clipboard' };
+// the automatic one, but the color still shows whether it's completed. With check off (where a
+// ticked checkbox already shows it's completed), a completed project keeps the clipboard.
+export function projectLook(project, { check = true } = {}) {
+  const completed = project.status === 'completed';
+  const auto = { tone: completed ? 'covered' : 'project', icon: completed && check ? 'check' : 'clipboard' };
   return isProjectIcon(project.icon) ? { ...auto, icon: project.icon } : auto;
 }

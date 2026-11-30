@@ -68,8 +68,6 @@ export function DataProvider({ children }) {
       subtasksOf: (taskId) => childrenOf(tasks, taskId),
       subprojectsOf: (projectId) => childrenOf(projects, projectId),
       nameOf: (id) => memberById.get(id)?.name || 'A former member',
-      // Member Workload Indicator: tasks a member holds across all projects, not counting finished ones.
-      activeTaskCount: (id) => tasks.filter((t) => t.assigneeId === id && t.status !== 'done').length,
       sidePane: sidePane || null,
       sidePaneProjects: pinnedProjects(sidePane, projects),
     };

@@ -12,6 +12,8 @@ import {
   canManageProject,
   completeBlocker,
   descendantIds,
+  projectCheckBlocker,
+  projectStatusButton,
   projectTaskRows,
   reopenBlocker,
 } from '../lib/hierarchy.js';
@@ -20,8 +22,8 @@ import { isPinned, togglePin } from '../lib/side-pane.js';
 import { TASK_FILTERS, emptyTaskText, filterTaskRows } from '../lib/task-list.js';
 import { deleteProject, saveSidePane, setProjectIcon, updateProject } from '../lib/api.js';
 import { PROJECT_ICONS, projectLook } from '../lib/project-look.js';
-import { ProjectCard, TaskRow } from '../components/cards.jsx';
-import { ActionsMenu, ConfirmRow, ErrorNote, Icons, InlineField, Modal, PROJECT_ICON, ScheduleBadge, StatusBadge } from '../components/ui.jsx';
+import { CompleteButton, DueButton, SubprojectCard, TaskTree } from '../components/cards.jsx';
+import { ActionsMenu, ConfirmRow, ErrorNote, Icons, InlineField, Modal, PROJECT_ICON, ScheduleBadge } from '../components/ui.jsx';
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
@@ -129,7 +131,6 @@ function ProjectPage({ projectId }) {
   const taskRows = filterTaskRows(projectTaskRows(allTasks, project.id), filter);
   const schedule = projectSchedule(project, tasks);
   const subprojects = subprojectsOf(project.id);
-  const doneSubprojects = subprojects.filter((p) => p.status === 'completed').length;
   const ancestors = ancestorsOf(projects, project.id);
   const parent = ancestors[ancestors.length - 1];
   const back = parent ? projectPath(parent.id) : '/projects';
@@ -157,6 +158,9 @@ function ProjectPage({ projectId }) {
     else run(() => updateProject(project.id, { status }));
   };
 
+  const statusButton = projectStatusButton(project);
+  const statusBlocker = projectCheckBlocker(project, projects, { uid: user.uid, isAdmin });
+
   const togglePane = () => {
     const result = togglePin(sidePane, project.id);
     if (result.error) setError(result.error);
@@ -165,7 +169,7 @@ function ProjectPage({ projectId }) {
 
   const manageItems = canManage && (
     <>
-      <button type="button" className="menu-item" onClick={() => setStatus(completed ? 'active' : 'completed')} disabled={busy}>
+      <button type="button" className="menu-item" onClick={() => setStatus(statusButton.status)} disabled={busy}>
         {completed ? 'Reopen' : 'Mark complete'}
       </button>
       <Link to={`${projectPath(project.id)}/edit`} className="menu-item">Edit</Link>
@@ -226,25 +230,28 @@ function ProjectPage({ projectId }) {
             {project.description && <p className="lede preline">{project.description}</p>}
           </>
         )}
-        {(completed || project.dueDate || (isAdmin && !isCreator)) && (
+        {(completed || project.dueDate || canManage || (isAdmin && !isCreator)) && (
           <div className="meta-row">
-            {/* Only a finished project is marked; active is the normal state. */}
-            {completed && <StatusBadge status="completed" />}
-            {project.dueDate && (
-              <span className={`badge badge-icon ${schedule.status === 'overdue' ? 'tone-risk' : 'tone-todo'}`} title="Due date">
-                <Icons.calendar width="16" height="16" />
-                {schedule.status === 'overdue' && 'Overdue · '}{formatDue(project.dueDate)}
-              </span>
-            )}
+            <CompleteButton
+              completed={completed}
+              action={statusButton}
+              editable={canManage}
+              busy={busy}
+              blocker={statusBlocker}
+              what="project"
+              onPress={setStatus}
+            />
+            <DueButton
+              item={project}
+              overdue={schedule.status === 'overdue'}
+              editable={canManage}
+              busy={busy}
+              iconSize={16}
+              onChange={(dueDate) => run(() => updateProject(project.id, { dueDate }))}
+            />
             {isAdmin && !isCreator && <span className="admin-note"><Icons.admin width="16" height="16" />You can manage this as an admin.</span>}
           </div>
         )}
-        <div className="project-actions">
-          <Link to={`${projectPath(project.id)}/tasks/new`} className="pill pill-square"><Icons.plus />Add a task</Link>
-          {canAddSubproject(project) && (
-            <Link to={`${projectPath(project.id)}/subprojects/new`} className="pill pill-square pill-outline"><Icons.layers />Add a subproject</Link>
-          )}
-        </div>
         {confirming && (
           <ConfirmRow question={deleteQuestion()} busy={busy} onConfirm={doDelete} onCancel={() => setConfirming(false)} />
         )}
@@ -274,21 +281,31 @@ function ProjectPage({ projectId }) {
         </div>
       </section>
 
-      {subprojects.length > 0 && (
+      {/* A completed project can't get new subprojects, so with none it has no section. */}
+      {(subprojects.length > 0 || canAddSubproject(project)) && (
         <section aria-labelledby="h-subprojects" className="detail-section">
           <div className="list-head">
-            <h2 id="h-subprojects" className="list-heading">Subprojects</h2>
-            <span className="muted-sm" title="All subprojects need to be completed before this project can be">{doneSubprojects} of {subprojects.length} completed</span>
+            <div className="list-title">
+              <h2 id="h-subprojects" className="list-heading">Subprojects</h2>
+              {canAddSubproject(project) && (
+                <Link to={`${projectPath(project.id)}/subprojects/new`} className="pill pill-icon pill-icon-sm" aria-label="Add a subproject" title="Add a subproject"><Icons.plus /></Link>
+              )}
+            </div>
           </div>
-          <div className="project-list">
-            {subprojects.map((p) => <ProjectCard key={p.id} project={p} />)}
-          </div>
+          {subprojects.length > 0 && (
+            <div className="project-list">
+              {subprojects.map((p) => <SubprojectCard key={p.id} project={p} />)}
+            </div>
+          )}
         </section>
       )}
 
       <section aria-labelledby="h-project-tasks" className="detail-section">
         <div className="list-head">
-          <h2 id="h-project-tasks" className="list-heading">Tasks</h2>
+          <div className="list-title">
+            <h2 id="h-project-tasks" className="list-heading">Tasks</h2>
+            <Link to={`${projectPath(project.id)}/tasks/new`} className="pill pill-icon pill-icon-sm" aria-label="Add a task" title="Add a task"><Icons.plus /></Link>
+          </div>
           <div className="tabs" role="group" aria-label="Show">
             {Object.entries(TASK_FILTERS).map(([key, text]) => (
               <button key={key} type="button" className={`tab${filter === key ? ' is-on' : ''}`} aria-pressed={filter === key} onClick={() => setFilter(key)}>{text}</button>
@@ -296,9 +313,8 @@ function ProjectPage({ projectId }) {
           </div>
         </div>
         {taskRows.length ? (
-          <ul className="task-list">
-            {taskRows.map(({ item, depth }) => <TaskRow key={item.id} task={item} depth={depth} />)}
-          </ul>
+          // In the All tab, subtasks fold under their task; the To do and Done tabs are flat.
+          <TaskTree key={filter} rows={taskRows} collapsible={filter === 'all'} />
         ) : (
           <p className="empty">
             {emptyTaskText(filter)}

@@ -89,7 +89,7 @@ Open the site in two separate browser profiles, or one normal window and one pri
 | A project | The project shows no Mark complete, Edit or Delete. B can still add tasks and subprojects to it. |
 | A task assigned to A | B sees no status control, Edit or Delete, and a note that only A and whoever set the task up can change it. |
 | A comment on that task | The comment has no Edit or Delete. B can still add their own comment and edit it. |
-| An unassigned task | **Take this task** works and assigns it to B. |
+| An unassigned task | **Assign to... > Assign to me** works and assigns it to B. |
 
 To confirm the server enforces this, and not only the UI, run the rules tests in the next section. They try these same writes directly against the rules.
 
@@ -180,7 +180,7 @@ The UI expects the database owner to add:
 
 A **project** is a collection of tasks. A project can have **subprojects**, which are projects of their own that must all be completed before the parent project can be. A completed project can't get new subprojects, and a subproject can't be reopened while its parent is completed. Any member can start a project or subproject; its creator or an admin can rename, complete, reopen or delete it.
 
-Every **task** belongs to a project. A task can have **subtasks**, which are tasks too and can have their own subtasks. A task can be moved under another task in the same project, or back to the top. Anyone can add tasks and subtasks and take one nobody holds. A task can be edited by whoever holds it and by whoever created it, the task above it, or its project. Deleting it is limited to those creators and admins, because everything under it goes too.
+Every **task** belongs to a project. A task can have **subtasks**, which are tasks too and can have their own subtasks. A task can be moved under another task in the same project, or back to the top. Anyone can add tasks and subtasks and take one nobody holds. A task can be edited (and reassigned) only by whoever created it, the task above it, or its project. Whoever holds it can change its status or give it up, but not edit it. Deleting it is limited to those creators and admins, because everything under it goes too.
 
 A project can have a due date. Its page shows whether it's **on schedule** (every main task is due on or before the project's due date, or the project has no due date), **behind schedule** (some main tasks have no due date or are due after the project), or **overdue** (its due date has passed with main tasks unfinished). Subtasks don't count toward a project's schedule or task numbers.
 

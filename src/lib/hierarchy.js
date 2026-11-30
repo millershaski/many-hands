@@ -114,6 +114,23 @@ export function reopenBlocker(project, projects) {
 
 export const canAddSubproject = (project) => project.status !== 'completed';
 
+// The checkbox on a subproject's card: ticking it completes the project, unticking reopens it.
+// Says why it can't be ticked or unticked right now, or '' when it can.
+export function projectCheckBlocker(project, projects, ctx) {
+  const completed = project.status === 'completed';
+  if (!canManageProject(project, ctx)) {
+    return `Only whoever started this project can ${completed ? 'reopen it' : 'mark it complete'}.`;
+  }
+  return completed ? reopenBlocker(project, projects) : completeBlocker(project, projects);
+}
+export const projectStatusWhenChecked = (checked) => (checked ? 'completed' : 'active');
+
+// The button beside a project's due date on its page: Mark Complete, which turns into Completed.
+// Pressing Completed reopens the project.
+export const projectStatusButton = (project) => (project.status === 'completed'
+  ? { label: 'Completed', status: 'active' }
+  : { label: 'Mark Complete', status: 'completed' });
+
 // ---- permissions (the same as firestore.rules) ----
 
 // The project's creator or an admin can rename, complete, reopen or delete it.
@@ -126,8 +143,14 @@ function isTaskOverseer(task, { uid, taskById, projectById }) {
   return projectById.get(task.projectId)?.createdBy === uid;
 }
 
-// Editing, changing status, reassigning and moving: the holder and the overseers above.
+// Editing (title, description, due date), reassigning and moving: the task's owners only, meaning
+// whoever created it, the task above it, or its project. Not whoever holds it.
 export function canEditTask(task, ctx) {
+  return isTaskOverseer(task, ctx);
+}
+
+// Changing status (To do, Doing, Done): whoever holds it, and its owners.
+export function canChangeStatus(task, ctx) {
   return task.assigneeId === ctx.uid || isTaskOverseer(task, ctx);
 }
 
@@ -151,4 +174,21 @@ export function collapsibleRows(rows, openIds = new Set()) {
     if (hasChildren && !open) hideBelow = row.depth;
   });
   return shown;
+}
+
+// Everything under one item, depth-first like tree(): its children at depth 0, theirs at 1, and so on.
+// A task panel uses this to list all of a task's subtasks.
+export function subtreeRows(items, rootId) {
+  const rows = [];
+  const seen = new Set([rootId]);
+  const visit = (parentId, depth) => {
+    for (const item of childrenOf(items, parentId)) {
+      if (seen.has(item.id)) continue;
+      seen.add(item.id);
+      rows.push({ item, depth });
+      visit(item.id, depth + 1);
+    }
+  };
+  visit(rootId, 0);
+  return rows;
 }

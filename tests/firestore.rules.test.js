@@ -295,10 +295,25 @@ test('a subtask needs a task above it that exists, in the same project', async (
   await assertFails(setDoc(doc(db, 'tasks/s1'), task('bob', null, { parentId: 'elsewhere' })));
   await assertFails(setDoc(doc(db, 'tasks/s1'), task('bob', null, { parentId: 's1' })));
 });
-test('the holder can edit, change status, and reassign', async () => {
+test('the holder can change status, and nothing else', async () => {
   const db = asUser('alice');
-  await assertSucceeds(updateDoc(doc(db, 'tasks/assigned'), { title: 'New title', status: 'doing' }));
-  await assertSucceeds(updateDoc(doc(db, 'tasks/assigned'), { assigneeId: 'bob' }));
+  await assertSucceeds(updateDoc(doc(db, 'tasks/assigned'), { status: 'doing' }));
+  await assertSucceeds(updateDoc(doc(db, 'tasks/assigned'), { status: 'done' }));
+  await assertFails(updateDoc(doc(db, 'tasks/assigned'), { title: 'New title' }));
+  await assertFails(updateDoc(doc(db, 'tasks/assigned'), { description: 'Changed' }));
+  await assertFails(updateDoc(doc(db, 'tasks/assigned'), { title: 'New title', status: 'doing' }));
+  await assertFails(updateDoc(doc(db, 'tasks/assigned'), { assigneeId: 'bob' }));
+  await assertFails(updateDoc(doc(db, 'tasks/assigned'), { parentId: 'parent' }));
+  await assertFails(updateDoc(doc(db, 'tasks/assigned'), { status: 'blocked' }));
+});
+test('the holder can give a task up: unassigned and back to To do', async () => {
+  const db = asUser('alice');
+  await assertSucceeds(updateDoc(doc(db, 'tasks/assigned'), { status: 'doing' }));
+  await assertFails(updateDoc(doc(db, 'tasks/assigned'), { assigneeId: null, status: 'doing' }));
+  await assertSucceeds(updateDoc(doc(db, 'tasks/assigned'), { assigneeId: null, status: 'todo' }));
+});
+test('other members cannot give up a task someone else holds', async () => {
+  await assertFails(updateDoc(doc(asUser('bob'), 'tasks/assigned'), { assigneeId: null, status: 'todo' }));
 });
 test('other members cannot edit, reassign, or take over a held task', async () => {
   const db = asUser('bob');
@@ -334,6 +349,11 @@ test('an unassigned task cannot be edited without claiming it, except by its ove
   await assertSucceeds(updateDoc(doc(asUser('tom'), 'tasks/open'), { title: 'Edited by creator' }));
   await assertSucceeds(updateDoc(doc(asUser('pam'), 'tasks/open'), { title: 'Edited by project creator' }));
 });
+test("an unassigned task can be marked done and back by its overseers, but not by other members", async () => {
+  await assertFails(updateDoc(doc(asUser('bob'), 'tasks/open'), { status: 'done' }));
+  await assertSucceeds(updateDoc(doc(asUser('tom'), 'tasks/open'), { status: 'done' }));
+  await assertSucceeds(updateDoc(doc(asUser('pam'), 'tasks/open'), { status: 'todo' }));
+});
 test('a second person cannot claim a task that was just taken', async () => {
   await assertSucceeds(updateDoc(doc(asUser('bob'), 'tasks/open'), { assigneeId: 'bob' }));
   await assertFails(updateDoc(doc(asUser('root'), 'tasks/open'), { assigneeId: 'root' }));
@@ -343,7 +363,7 @@ test('a task can be moved under another task in its project, and back to the top
   await assertSucceeds(updateDoc(doc(db, 'tasks/open'), { parentId: 'parent' }));
   await assertSucceeds(updateDoc(doc(db, 'tasks/open'), { parentId: 'sub' }));
   await assertSucceeds(updateDoc(doc(db, 'tasks/open'), { parentId: null }));
-  await assertSucceeds(updateDoc(doc(asUser('alice'), 'tasks/assigned'), { parentId: 'parent' }));
+  await assertSucceeds(updateDoc(doc(db, 'tasks/assigned'), { parentId: 'parent' }));
 });
 test('a task cannot be moved under itself, a missing task, or a task in another project', async () => {
   await env.withSecurityRulesDisabled(async (ctx) => {
@@ -389,14 +409,15 @@ test('dueDate: malformed values fail', async () => {
   await assertFails(setDoc(doc(db, 'tasks/t3'), task('alice', null, { dueDate: when })));
   await assertFails(setDoc(doc(db, 'tasks/t4'), task('alice', null, { dueDate: '2026-11-15T00:00' })));
 });
-test('dueDate: the holder can set, change and clear it', async () => {
-  const db = asUser('alice');
+test('dueDate: the task creator can set, change and clear it', async () => {
+  const db = asUser('tom');
   await assertSucceeds(updateDoc(doc(db, 'tasks/assigned'), { dueDate: '2026-11-15' }));
   await assertSucceeds(updateDoc(doc(db, 'tasks/assigned'), { dueDate: '2026-12-01' }));
   await assertSucceeds(updateDoc(doc(db, 'tasks/assigned'), { dueDate: null }));
   await assertSucceeds(updateDoc(doc(db, 'tasks/assigned'), { dueDate: deleteField() }));
 });
-test('dueDate: other members cannot set it, and a claim cannot set it', async () => {
+test('dueDate: the holder and other members cannot set it, and a claim cannot set it', async () => {
+  await assertFails(updateDoc(doc(asUser('alice'), 'tasks/assigned'), { dueDate: '2026-11-15' }));
   await assertFails(updateDoc(doc(asUser('bob'), 'tasks/assigned'), { dueDate: '2026-11-15' }));
   await assertFails(updateDoc(doc(asUser('bob'), 'tasks/open'), { assigneeId: 'bob', dueDate: '2026-11-15' }));
 });
