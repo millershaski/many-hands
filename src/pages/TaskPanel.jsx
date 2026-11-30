@@ -173,7 +173,6 @@ function Panel({ projectId, taskId }) {
               {editing ? <Icons.unlock /> : <Icons.lock width="20" height="20" />}
             </button>
           )}
-          {canEdit && <Link to="edit" className="textlink">Edit</Link>}
           {canDelete && <button type="button" className="textlink danger" onClick={() => setConfirming(true)}>Delete</button>}
         </>
       )}
