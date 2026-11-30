@@ -3,6 +3,7 @@ import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '../firebase.js';
 import { useAuth } from './auth.jsx';
 import { saveSidePane } from './api.js';
+import { dashboardItems } from './health.js';
 import { childrenOf, visibleProjects, visibleTasks } from './hierarchy.js';
 import { pinnedProjects, syncSidePane } from './side-pane.js';
 
@@ -63,10 +64,13 @@ export function DataProvider({ children }) {
       memberById,
       projectById,
       taskById,
-      // The project's own top-level tasks, without the subtasks under them.
-      topTasksOf: (projectId) => childrenOf(tasks.filter((t) => t.projectId === projectId), null),
       subtasksOf: (taskId) => childrenOf(tasks, taskId),
       subprojectsOf: (projectId) => childrenOf(projects, projectId),
+      // What the project's dashboard and schedule count: its main tasks and its subprojects.
+      itemsOf: (projectId) => dashboardItems(
+        childrenOf(tasks.filter((t) => t.projectId === projectId), null),
+        childrenOf(projects, projectId),
+      ),
       nameOf: (id) => memberById.get(id)?.name || 'A former member',
       sidePane: sidePane || null,
       sidePaneProjects: pinnedProjects(sidePane, projects),

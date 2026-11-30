@@ -371,6 +371,24 @@ textarea.field { padding: var(--space-3) var(--space-4); line-height: 1.4; resiz
 .modal-title { min-width: 0; overflow: hidden; font-size: 14px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
 .modal-spacer { flex: 0 0 72px; }
 .modal-action { flex: 0 0 auto; min-width: 72px; display: flex; justify-content: flex-end; gap: var(--space-4); padding: 0 var(--space-2); }
+/* A popup window, opened where it was clicked (see popover.js). Hidden until it's placed. */
+.modal.modal-popover { position: fixed; inset: auto; width: min(300px, calc(100vw - 16px)); height: auto; max-height: calc(100dvh - 16px); margin: 0; border-radius: var(--radius-md); background: var(--surface-raised); box-shadow: 0 0 0 1px var(--separator), var(--shadow-lg); }
+.modal-popover:not([data-placed]) { visibility: hidden; }
+.modal-popover::backdrop { background: transparent; }
+.popover-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-2) var(--space-2) 0 var(--space-4); }
+.popover-title { min-width: 0; overflow: hidden; font-size: 14px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+.popover-close { flex-shrink: 0; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink-2); font-size: 20px; line-height: 1; }
+.popover-close:hover { background: var(--fill); color: var(--ink); }
+.modal-popover .form { gap: var(--space-2); padding: var(--space-2) var(--space-3) var(--space-3); }
+.modal-popover .assign-list { padding: 0 var(--space-3); }
+.modal-popover .assign-row { min-height: 44px; gap: var(--space-3); }
+.modal-popover .assign-name { font-size: 15px; }
+/* The assign window's search stays in view while the list scrolls. */
+.assign-search { position: sticky; top: 0; z-index: 1; padding-top: var(--space-1); background: var(--surface-raised); }
+.modal-popover .assign-search .field { min-height: 40px; font-size: 15px; }
+.assign-none { margin: 0; padding: var(--space-3) 0; color: var(--ink-2); font-size: 14px; }
+.modal-popover .icon-grid { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: var(--space-2); }
+.modal-popover .icon-choice { min-height: 44px; }
 .assigned-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); }
 .panel-body .title-field { font-size: 28px; font-weight: 700; line-height: var(--leading-head); letter-spacing: var(--tracking-head); }
 

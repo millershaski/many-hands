@@ -9,17 +9,17 @@ import { projectPath, taskPath } from '../lib/paths.js';
 import { projectLook } from '../lib/project-look.js';
 import { canEditTask, canManageProject, collapsibleRows, projectCheckBlocker, projectStatusWhenChecked } from '../lib/hierarchy.js';
 import { projectSchedule } from '../lib/schedule.js';
-import { assignChoices, canCheckOff, canOpenAssign, statusChoices, statusWhenChecked } from '../lib/task-list.js';
-import { Avatar, DueBadge, ErrorNote, Icons, Modal, PROJECT_ICON, StatusBadge, StatusButton, TASK_STATUS, firstName } from './ui.jsx';
+import { assignChoices, assignRows, canCheckOff, canOpenAssign, searchAssignChoices, statusChoices, statusWhenChecked } from '../lib/task-list.js';
+import { Avatar, DueBadge, ErrorNote, Icons, Modal, PROJECT_ICON, StatusBadge, StatusButton, TASK_STATUS, clickPoint, firstName } from './ui.jsx';
 
 // A project in a list: a colored tile matching its badge, its name, and a chevron.
 // A project in a list: its tile, its name with "Completed" and its due date beneath, and a chevron.
 export function ProjectCard({ project, selected }) {
-  const { topTasksOf } = useData();
+  const { itemsOf } = useData();
   const look = projectLook(project);
   const Icon = PROJECT_ICON[look.icon];
-  // Overdue by its main tasks, as on the project's own page (see schedule.js).
-  const overdue = project.dueDate && projectSchedule(project, topTasksOf(project.id)).status === 'overdue';
+  // Overdue by its items, as on the project's own page (see schedule.js).
+  const overdue = project.dueDate && projectSchedule(project, itemsOf(project.id)).status === 'overdue';
   return (
     <Link
       to={projectPath(project.id)}
@@ -45,13 +45,16 @@ export function ProjectCard({ project, selected }) {
   );
 }
 
-// The assign window for a task nobody holds: "Assign to me" first, then everyone else when you
-// may hand the task to them (see assignChoices). Picking someone assigns it and closes.
-export function AssignPicker({ task, onClose }) {
+// The assign window: Unassign and "Assign to me" first, then everyone, you included, when you may
+// hand the task to them (see assignChoices and assignRows), with a search box to find them. Picking someone assigns it and closes.
+// It opens at the point at.
+export function AssignPicker({ task, at, onClose }) {
   const { user, member, isAdmin } = useAuth();
   const { members, taskById, projectById } = useData();
   const { busy, error, run } = useAction();
-  const { me, others, unassign } = assignChoices(task, { uid: user.uid, isAdmin, taskById, projectById }, members);
+  const [search, setSearch] = useState('');
+  const choices = assignChoices(task, { uid: user.uid, isAdmin, taskById, projectById }, members);
+  const shown = searchAssignChoices(choices, search);
   const assign = (id) => run(async () => {
     // Taking a task nobody holds is a claim; anything else is an edit (firestore.rules allows each).
     if (id === user.uid && !task.assigneeId) await takeTask(task.id, id);
@@ -67,17 +70,34 @@ export function AssignPicker({ task, onClose }) {
     </button>
   );
   return (
-    <Modal title={`Assign “${task.title}”`} onClose={onClose}>
+    <Modal title={`Assign “${task.title}”`} at={at} onClose={onClose}>
       <div className="form assign-picker">
+        {choices.people.length > 0 && (
+          <label className="search-field assign-search">
+            <Icons.search />
+            <span className="sr-only">Search people</span>
+            <input
+              type="search"
+              className="field"
+              placeholder="Search people..."
+              data-autofocus
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </label>
+        )}
         <div className="assign-list">
-          {me && row(member, 'Assign to me')}
-          {others.map((person) => row(person, person.name))}
-          {unassign && (
-            <button type="button" className="assign-row assign-pick" disabled={busy} onClick={() => assign(null)}>
-              <span className="avatar avatar-none" aria-hidden="true">?</span>
-              <span className="assign-name">Unassigned</span>
-            </button>
-          )}
+          {assignRows(shown).map((r) => {
+            if (r.kind === 'me') return row(member, 'Assign to me');
+            if (r.kind === 'person') return row(r.person, r.person.id === user.uid ? `${r.person.name} (you)` : r.person.name);
+            return (
+              <button key="unassign" type="button" className="assign-row assign-pick" disabled={busy} onClick={() => assign(null)}>
+                <span className="avatar avatar-none" aria-hidden="true">?</span>
+                <span className="assign-name">Unassign</span>
+              </button>
+            );
+          })}
+          {choices.people.length > 0 && !shown.people.length && <p className="assign-none">No one matches "{search.trim()}".</p>}
         </div>
         <ErrorNote>{error}</ErrorNote>
       </div>
@@ -85,15 +105,15 @@ export function AssignPicker({ task, onClose }) {
   );
 }
 
-// The status window: To do, Doing or Done. Picking one sets it and closes.
-function StatusPicker({ task, onClose }) {
+// The status window: To do, Doing or Done. Picking one sets it and closes. It opens at the point at.
+function StatusPicker({ task, at, onClose }) {
   const { busy, error, run } = useAction();
   const pick = (status) => run(async () => {
     if (status !== task.status) await updateTask(task.id, { status });
     onClose();
   });
   return (
-    <Modal title={`Status of “${task.title}”`} onClose={onClose}>
+    <Modal title={`Status of “${task.title}”`} at={at} onClose={onClose}>
       <div className="form assign-picker">
         <div className="assign-list">
           {statusChoices(task, TASK_STATUS).map(({ status, label, current }) => (
@@ -111,12 +131,12 @@ function StatusPicker({ task, onClose }) {
 
 // A task's status. For whoever may change it (see canCheckOff), pressing it opens the status window.
 export function TaskStatus({ task, editable, busy }) {
-  const [picking, setPicking] = useState(false);
+  const [pickAt, setPickAt] = useState(null);
   if (!editable) return <StatusBadge status={task.status} />;
   return (
     <>
-      <StatusButton status={task.status} label={`Status: ${TASK_STATUS[task.status]}. Change status`} disabled={busy} onClick={() => setPicking(true)} />
-      {picking && <StatusPicker task={task} onClose={() => setPicking(false)} />}
+      <StatusButton status={task.status} label={`Status: ${TASK_STATUS[task.status]}. Change status`} disabled={busy} onClick={(e) => setPickAt(clickPoint(e))} />
+      {pickAt && <StatusPicker task={task} at={pickAt} onClose={() => setPickAt(null)} />}
     </>
   );
 }
@@ -199,7 +219,7 @@ export function TaskRow({ task }) {
   const { user, isAdmin } = useAuth();
   const { nameOf, members, taskById, projectById } = useData();
   const { busy, error, run } = useAction();
-  const [assigning, setAssigning] = useState(false);
+  const [assignAt, setAssignAt] = useState(null);
   const done = task.status === 'done';
   const ctx = { uid: user.uid, isAdmin, taskById, projectById };
   const checkable = canCheckOff(task, ctx);
@@ -230,7 +250,7 @@ export function TaskRow({ task }) {
               aria-label={`Held by ${holder}. Change who this is assigned to`}
               title={`Held by ${holder}. Change who this is assigned to`}
               disabled={busy}
-              onClick={() => setAssigning(true)}
+              onClick={(e) => setAssignAt(clickPoint(e))}
             >
               <Avatar id={task.assigneeId} name={nameOf(task.assigneeId)} size={30} />
             </button>
@@ -247,14 +267,14 @@ export function TaskRow({ task }) {
             aria-label={`Assign “${task.title}”`}
             title="Assign"
             disabled={busy}
-            onClick={() => setAssigning(true)}
+            onClick={(e) => setAssignAt(clickPoint(e))}
           >
             <Icons.userPlus />
           </button>
         )}
       </span>
       <ErrorNote>{error}</ErrorNote>
-      {assigning && <AssignPicker task={task} onClose={() => setAssigning(false)} />}
+      {assignAt && <AssignPicker task={task} at={assignAt} onClose={() => setAssignAt(null)} />}
     </div>
   );
 }
@@ -264,15 +284,15 @@ export function TaskRow({ task }) {
 // completed, it's marked Done; the ticked checkbox stands in for the tile's check.
 export function SubprojectCard({ project }) {
   const { user, isAdmin } = useAuth();
-  const { projects, topTasksOf } = useData();
+  const { projects, itemsOf } = useData();
   const { busy, error, run } = useAction();
   const look = projectLook(project, { check: false });
   const Icon = PROJECT_ICON[look.icon];
   const done = project.status === 'completed';
   const ctx = { uid: user.uid, isAdmin };
   const blocker = projectCheckBlocker(project, projects, ctx);
-  // Overdue by its main tasks, as on the project's own page (see schedule.js).
-  const overdue = Boolean(project.dueDate) && projectSchedule(project, topTasksOf(project.id)).status === 'overdue';
+  // Overdue by its items, as on the project's own page (see schedule.js).
+  const overdue = Boolean(project.dueDate) && projectSchedule(project, itemsOf(project.id)).status === 'overdue';
   return (
     <div className={`card task-row subproject-row${done ? ' is-done' : ''}`}>
       <input

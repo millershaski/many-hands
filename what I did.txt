@@ -11,6 +11,7 @@
 	- Added "Projects", which are collections of tasks.
 	- Projects can be added to other projects as "sub projects".
 	- Subtasks and subprojects are now collapsible and expandable.
+	- Modal window improvements.
 	
 	
 [Untested]

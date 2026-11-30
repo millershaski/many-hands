@@ -3,6 +3,7 @@ import { formatDue, isOverdue } from '../lib/dates.js';
 import { inlineSaveValue } from '../lib/forms.js';
 import { PROJECT_STATUS } from '../lib/hierarchy.js';
 import { PHONE_PATTERN, PHONE_PLACEHOLDER, formatPhone } from '../lib/phone.js';
+import { anchorPoint, popoverPosition } from '../lib/popover.js';
 
 export const TASK_STATUS = { todo: 'To do', doing: 'Doing', done: 'Done' };
 
@@ -338,10 +339,13 @@ export function ConfirmRow({ question, onConfirm, onCancel, busy, confirmLabel =
 
 // Native <dialog>: focus trap, Esc, and backdrop come from the browser. CSS makes it a
 // full-screen page under 900px, and a centered card or a side panel at 900px and up.
-export function Modal({ title, variant = 'form', closeLabel = 'Cancel', onClose, hideTitle = false, action = null, children }) {
+// With at (a point from clickPoint), it's a small popup opened there instead.
+export function Modal({ title, variant = 'form', closeLabel = 'Cancel', onClose, hideTitle = false, action = null, at = null, children }) {
   const ref = useRef(null);
   const unmounting = useRef(false);
   const titleId = useId();
+  // Where a popup opens is fixed when it opens.
+  const openAt = useRef(at);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -355,6 +359,15 @@ export function Modal({ title, variant = 'form', closeLabel = 'Cancel', onClose,
         inner.showModal();
       });
     }
+    // Opening moves focus to the first button; a field marked data-autofocus gets it instead.
+    dialog.querySelector('[data-autofocus]')?.focus();
+    if (openAt.current) {
+      // It stays hidden (see .modal-popover in styles.css) until it's placed, so it never flashes elsewhere.
+      const { left, top } = popoverPosition(openAt.current, dialog.getBoundingClientRect(), { width: window.innerWidth, height: window.innerHeight });
+      dialog.style.left = `${left}px`;
+      dialog.style.top = `${top}px`;
+      dialog.dataset.placed = 'true';
+    }
     return () => {
       unmounting.current = true;
       dialog.close();
@@ -364,7 +377,7 @@ export function Modal({ title, variant = 'form', closeLabel = 'Cancel', onClose,
   return (
     <dialog
       ref={ref}
-      className={`modal modal-${variant}`}
+      className={`modal modal-${at ? 'popover' : variant}`}
       aria-labelledby={titleId}
       onCancel={(e) => {
         e.preventDefault();
@@ -384,16 +397,26 @@ export function Modal({ title, variant = 'form', closeLabel = 'Cancel', onClose,
       }}
     >
       <div className="modal-inner">
-        <header className="modal-bar">
-          <button type="button" className="modal-close" onClick={onClose}>{closeLabel}</button>
-          <span id={titleId} className={hideTitle ? 'sr-only' : 'modal-title'}>{title}</span>
-          {action ? <span className="modal-action">{action}</span> : <span className="modal-spacer" aria-hidden="true" />}
-        </header>
+        {at ? (
+          <header className="popover-bar">
+            <span id={titleId} className="popover-title">{title}</span>
+            <button type="button" className="popover-close" aria-label="Close" title="Close" onClick={onClose}>×</button>
+          </header>
+        ) : (
+          <header className="modal-bar">
+            <button type="button" className="modal-close" onClick={onClose}>{closeLabel}</button>
+            <span id={titleId} className={hideTitle ? 'sr-only' : 'modal-title'}>{title}</span>
+            {action ? <span className="modal-action">{action}</span> : <span className="modal-spacer" aria-hidden="true" />}
+          </header>
+        )}
         {children}
       </div>
     </dialog>
   );
 }
+
+// The point a popup opens at, from the click that opens it (see anchorPoint).
+export const clickPoint = (e) => anchorPoint(e, e.currentTarget.getBoundingClientRect());
 
 export function FormHead({ title, subtitle }) {
   return (
