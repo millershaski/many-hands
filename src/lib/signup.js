@@ -12,6 +12,12 @@ export function passwordLengthError(password = '') {
     : '';
 }
 
+// A shared code that new members need to sign up, so only people who were given it can join.
+// It's checked here in the app before the account is made. Spaces around it are ignored; capitals
+// aren't, so "Apple" doesn't count.
+export const SECRET_CODE = 'apple';
+export const secretCodeError = (code = '') => (code.trim() === SECRET_CODE ? '' : "That secret code isn't right.");
+
 // Which pairs of boxes to mark as not matching. A pair is checked once its confirm box loses
 // focus or the form is submitted, and fixing either box clears the mark straight away.
 // An empty confirm box isn't marked: tabbing past it shouldn't look like a mistake, and the
@@ -24,8 +30,9 @@ export function mismatches(form, checked = {}) {
 }
 
 // Whether the sign-up form is ready to send.
-export function canSignUp({ email, confirmEmail, password, confirmPassword }) {
+export function canSignUp({ email, confirmEmail, password, confirmPassword, secretCode }) {
   return emailsMatch(email, confirmEmail)
     && !passwordLengthError(password)
-    && passwordsMatch(password, confirmPassword);
+    && passwordsMatch(password, confirmPassword)
+    && !secretCodeError(secretCode);
 }

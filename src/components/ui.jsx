@@ -45,8 +45,6 @@ export const Icons = {
   archive: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><rect x="3" y="4" width="18" height="5" rx="1.5" /><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4" /></svg>),
   layers: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><path d="M12 3l9 5-9 5-9-5z" /><path d="M3 13l9 5 9-5" /></svg>),
   clipboard: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4V3h6v1M9 13l2 2 4-4" /></svg>),
-  shield: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z" /><path d="M9 12l2 2 4-4" /></svg>),
-  user: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>),
   userPlus: (p) => (<svg width="22" height="22" strokeWidth="1.8" {...svgProps} {...p}><circle cx="10" cy="8" r="4" /><path d="M3 21c1.4-3.8 4-5.8 7-5.8 1.6 0 3 .5 4.2 1.4M19 14v6M16 17h6" /></svg>),
   unlock: (p) => (<svg width="20" height="20" strokeWidth="2" {...svgProps} {...p}><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 7.5-2" /></svg>),
   heart: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>),
@@ -104,22 +102,21 @@ export function Avatar({ id = '', name = '', size = 36 }) {
   );
 }
 
-const HEALTH_TONE = { Covered: 'covered', Thin: 'thin', 'At risk': 'risk', Orphaned: 'orphan', Unclaimed: 'open' };
+const SCHEDULE_TONE = { on: 'covered', behind: 'thin', overdue: 'risk' };
 
-function HealthGlyph({ label }) {
+function ScheduleGlyph({ status }) {
   const common = { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true };
-  if (label === 'Covered') return <svg {...common}><circle cx="12" cy="12" r="9" /><path d="M8 12.5l2.5 2.5L16 9.5" /></svg>;
-  if (label === 'Thin') return <svg {...common}><circle cx="12" cy="12" r="9" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" /></svg>;
-  if (label === 'At risk') return <svg {...common}><path d="M12 4l9 16H3z" /><path d="M12 10v4" /><path d="M12 17v.01" /></svg>;
-  if (label === 'Orphaned') return <svg {...common}><circle cx="12" cy="12" r="9" /><path d="M8 12h8" /></svg>;
-  return <svg {...common} strokeDasharray="3.2 3"><circle cx="12" cy="12" r="9" /></svg>;
+  if (status === 'on') return <svg {...common}><circle cx="12" cy="12" r="9" /><path d="M8 12.5l2.5 2.5L16 9.5" /></svg>;
+  if (status === 'behind') return <svg {...common}><circle cx="12" cy="12" r="9" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" /></svg>;
+  return <svg {...common}><path d="M12 4l9 16H3z" /><path d="M12 10v4" /><path d="M12 17v.01" /></svg>;
 }
 
-// Always carries the label as text, so the meaning never depends on color alone.
-export function HealthBadge({ label }) {
+// A project's schedule (see schedule.js). Always carries the label as text, so the meaning never
+// depends on color alone.
+export function ScheduleBadge({ status, label }) {
   return (
-    <span className={`badge badge-icon tone-${HEALTH_TONE[label]}`}>
-      <HealthGlyph label={label} />
+    <span className={`badge badge-icon tone-${SCHEDULE_TONE[status]}`}>
+      <ScheduleGlyph status={status} />
       {label}
     </span>
   );

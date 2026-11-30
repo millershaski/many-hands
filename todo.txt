@@ -1,13 +1,10 @@
 Ensure that there are unit tests for all behavior. Behavior is not considered implemented unless there are unit tests. This is a safeguard to ensure that behavior persists regardless of code changes.
 
 
-Add the concept of "Project". A project is a collection of tasks. Remove the "Issues" button from the side pane and replace it with "Projects" (which will open open a view containing all projects).
 
-Up to 5 projects can be added to the side pane. New projects are automatically added to the side pane until 5 have been added to it. There is a button (or setting) in the project to remove or add it to the side pane.
 
-3.) Convert the concept of "Issue" and "Task" to "Task" and "Subtask". Subtasks can also have subtasks.
+Replace "Add a task" and "
 
-4.) The entire app should be usable with only a keyboard.
 
 
 
@@ -17,4 +14,19 @@ Up to 5 projects can be added to the side pane. New projects are automatically a
 The idea is that things should be "Actionable". Users want to know, "what am I supposed to do".
 
 
+In the task UI
 
+
+
+
+
+
+[TODO]
+	- Add the user account button back to the side pane.
+	- Note that it must be an "app" (whatever that means)
+	- Stress test with many tasks and issues (check the exact assignment requirements. Use the agent to generate mock data as required).
+	
+
+
+[Wishlist]
+	- The entire app should be usable with only a keyboard.

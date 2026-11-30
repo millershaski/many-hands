@@ -1,15 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Outlet, useMatch } from 'react-router-dom';
 import { COMMUNITY_NAME } from '../firebase.config.js';
 import { useAuth } from '../lib/auth.jsx';
 import { useData } from '../lib/data.jsx';
 import { filterProjects, indentsSubprojects } from '../lib/filter.js';
-import { tree } from '../lib/hierarchy.js';
-import { projectCountLabel } from '../lib/project-look.js';
+import { ancestorsOf, collapsibleRows, tree } from '../lib/hierarchy.js';
 import { ProjectCard } from '../components/cards.jsx';
 import { Avatar, Icons, Logo } from '../components/ui.jsx';
 
-// Every project, active and completed, with subprojects indented under their parents.
+// Every project, active and completed, with subprojects indented under their parents. Projects
+// with subprojects can be opened and closed; they start closed.
 // Master-detail from 900px up. Under 900px, the list and the detail are separate full pages.
 export default function ProjectsPage() {
   const { member } = useAuth();
@@ -19,8 +19,24 @@ export default function ProjectsPage() {
   const hasDetail = selectedId && selectedId !== 'new';
 
   const [search, setSearch] = useState('');
-  const shown = filterProjects(tree(projects), search);
+  const [openIds, setOpenIds] = useState(() => new Set());
   const indent = indentsSubprojects(search);
+  // While searching, every match shows, without indents. Otherwise only what's opened.
+  const shown = indent ? collapsibleRows(tree(projects), openIds) : filterProjects(tree(projects), search);
+  const toggles = shown.some((row) => row.hasChildren);
+  const toggle = (id) => setOpenIds((ids) => {
+    const next = new Set(ids);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    return next;
+  });
+
+  // A subproject opened from elsewhere (Quick Access, say) shows in the list: open everything above it.
+  const selectedAncestors = selectedId ? ancestorsOf(projects, selectedId).map((p) => p.id).join() : '';
+  useEffect(() => {
+    if (!selectedAncestors) return;
+    setOpenIds((ids) => new Set([...ids, ...selectedAncestors.split(',')]));
+  }, [selectedAncestors]);
 
   return (
     <div className={`md${hasDetail ? ' md-has-detail' : ''}`}>
@@ -54,11 +70,24 @@ export default function ProjectsPage() {
           <section className="md-cards" aria-labelledby="h-all-projects">
             <div className="list-head">
               <h2 id="h-all-projects" className="list-heading">All projects</h2>
-              {projects.length > 0 && <span className="muted-sm">{projectCountLabel(projects.length)}</span>}
             </div>
             {shown.length ? (
-              shown.map(({ item, depth }) => (
-                <ProjectCard key={item.id} project={item} depth={indent ? depth : 0} selected={item.id === selectedId} />
+              shown.map(({ item, depth, hasChildren, open }) => (
+                <div key={item.id} className={`project-row${indent && depth ? ' is-sub' : ''}`} style={indent && depth ? { '--depth': depth } : undefined}>
+                  {hasChildren ? (
+                    <button
+                      type="button"
+                      className={`tree-toggle${open ? ' is-open' : ''}`}
+                      aria-expanded={open}
+                      aria-label={`${open ? 'Hide' : 'Show'} subprojects of ${item.name}`}
+                      title={open ? 'Hide subprojects' : 'Show subprojects'}
+                      onClick={() => toggle(item.id)}
+                    >
+                      <Icons.chevron />
+                    </button>
+                  ) : toggles && <span className="tree-toggle-spacer" aria-hidden="true" />}
+                  <ProjectCard project={item} selected={item.id === selectedId} />
+                </div>
               ))
             ) : projects.length ? (
               <p className="empty">

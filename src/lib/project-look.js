@@ -1,13 +1,3 @@
-// How a project looks in a list: the colored tile and icon beside its name.
-// The color always matches its badge: green once completed, otherwise its health (see health.js).
-// The icon is the one picked with "Change project icon", or else follows the same state.
-const BY_HEALTH = {
-  Covered: { tone: 'covered', icon: 'clipboard' },
-  Thin: { tone: 'thin', icon: 'layers' },
-  'At risk': { tone: 'risk', icon: 'box' },
-  Orphaned: { tone: 'orphan', icon: 'archive' },
-};
-
 // The icons a project can use, in the order the picker shows them. The keys are what's saved,
 // and firestore.rules accepts exactly these.
 export const PROJECT_ICONS = [
@@ -31,9 +21,10 @@ export const PROJECT_ICONS = [
 const ICON_KEYS = new Set(PROJECT_ICONS.map((i) => i.key));
 export const isProjectIcon = (key) => ICON_KEYS.has(key);
 
-export function projectLook(project, healthLabel) {
-  const auto = project.status === 'completed' ? { tone: 'covered', icon: 'check' } : BY_HEALTH[healthLabel] || BY_HEALTH.Orphaned;
+// How a project looks in a list: the colored tile and icon beside its name.
+// Green while active; a green check once completed. A picked icon (Change project icon) replaces
+// the automatic one, but the color still shows whether it's completed.
+export function projectLook(project) {
+  const auto = project.status === 'completed' ? { tone: 'covered', icon: 'check' } : { tone: 'project', icon: 'clipboard' };
   return isProjectIcon(project.icon) ? { ...auto, icon: project.icon } : auto;
 }
-
-export const projectCountLabel = (count) => `${count} ${count === 1 ? 'project' : 'projects'}`;

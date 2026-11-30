@@ -111,11 +111,21 @@ test('comments need text within the length limit', () => {
 const prompt = buildSystemPrompt({ communityName: 'Riverside', uid: 'me', meName: 'Ann Lee', members, projects, tasks, now: new Date(2026, 10, 29) });
 
 test('the prompt lists active projects with subprojects, tasks and subtasks indented under them', () => {
-  assert.match(prompt, /^- Project "Food drive" \[Active; health: Thin; 2 of 3 tasks have someone\] started by: Pam Ito$/m);
+  assert.match(prompt, /^- Project "Food drive" \[Active; no due date; On schedule; 0 of 3 tasks done\] started by: Pam Ito$/m);
   assert.match(prompt, /^ {2}- Task id=bobs "Book the hall" \[To do\] held by: Bob Ray$/m);
   assert.match(prompt, /^ {4}- Subtask id=sub "Call the church" \[To do\] held by: Bob Ray$/m);
-  assert.match(prompt, /^ {2}- Subproject "Collection points" \[Active; health: Covered; 1 of 1 tasks have someone\] started by: Bob Ray$/m);
+  assert.match(prompt, /^ {2}- Subproject "Collection points" \[Active; no due date; On schedule; 1 of 1 tasks done\] started by: Bob Ray$/m);
   assert.match(prompt, /^ {4}- Task id=cp "Set out boxes" \[Done\] held by: Pam Ito$/m);
+});
+test("the prompt gives a project's due date and schedule", () => {
+  const dated = buildSystemPrompt({
+    communityName: 'Riverside', uid: 'me', meName: 'Ann Lee', members,
+    projects: [{ ...projects[0], dueDate: '2026-11-20' }],
+    tasks: tasks.filter((t) => t.projectId === 'p1'),
+    now: new Date(2026, 10, 29),
+  });
+  assert.match(dated, /^- Project "Food drive" \[Active; due 2026-11-20; Overdue; 0 of 3 tasks done\]/m);
+  assert.match(dated, /Overdue = the project's due date has passed with tasks unfinished/);
 });
 test('the prompt only names completed projects', () => {
   assert.match(prompt, /^Completed projects: "Fence painting"$/m);

@@ -7,7 +7,7 @@ import { addComment, deleteComment, deleteTask, updateComment, updateTask } from
 import { canDeleteTask, canEditTask, descendantIds } from '../lib/hierarchy.js';
 import { projectPath, taskPath } from '../lib/paths.js';
 import { HeldTaskCard, OpenTaskCard, TakeButton } from '../components/cards.jsx';
-import { Avatar, ConfirmRow, DueBadge, ErrorNote, InlineField, LockNote, Modal, StatusBadge, StatusSelect, firstName, formatWhen } from '../components/ui.jsx';
+import { Avatar, ConfirmRow, DueBadge, ErrorNote, Icons, InlineField, LockNote, Modal, StatusBadge, StatusSelect, firstName, formatWhen } from '../components/ui.jsx';
 
 function Comment({ comment }) {
   const { user } = useAuth();
@@ -111,6 +111,8 @@ function Panel({ projectId, taskId }) {
   const { taskById, projectById, subtasksOf, tasks, nameOf } = useData();
   const navigate = useNavigate();
   const [confirming, setConfirming] = useState(false);
+  // Edit mode: the lock is opened, and the title and description can be changed in place.
+  const [editing, setEditing] = useState(false);
   const { busy, error, run } = useAction();
 
   const task = taskById.get(taskId);
@@ -155,6 +157,18 @@ function Panel({ projectId, taskId }) {
       onClose={close}
       action={!confirming && (canEdit || canDelete) && (
         <>
+          {canEdit && (
+            <button
+              type="button"
+              className={`icon-btn lock-btn${editing ? ' is-open' : ''}`}
+              aria-pressed={editing}
+              aria-label={editing ? 'Done editing' : 'Edit title and description'}
+              title={editing ? 'Done editing (changes save as you leave each box)' : 'Edit title and description'}
+              onClick={() => setEditing(!editing)}
+            >
+              {editing ? <Icons.unlock /> : <Icons.lock width="20" height="20" />}
+            </button>
+          )}
           {canEdit && <Link to="edit" className="textlink">Edit</Link>}
           {canDelete && <button type="button" className="textlink danger" onClick={() => setConfirming(true)}>Delete</button>}
         </>
@@ -170,14 +184,14 @@ function Panel({ projectId, taskId }) {
               onCancel={() => setConfirming(false)}
             />
           )}
-          <nav aria-label="Part of" className="crumbs crumbs-left">
-            <span>{parent ? 'Subtask of' : 'Part of'}</span>
+          <nav aria-label={parent ? 'Subtask of' : 'Task of'} className="crumbs crumbs-left">
+            <span>{parent ? 'Subtask of' : 'Task of'}</span>
             {parent
               ? <Link to={taskPath(parent)}>{parent.title}</Link>
               : project && <Link to={projectPath(project.id)}>{project.name}</Link>}
           </nav>
-          {canEdit
-            ? <InlineField label="Title" className="field title-field" value={task.title} required maxLength={120} onSave={(title) => run(() => updateTask(task.id, { title }))} />
+          {editing && canEdit
+            ? <InlineField label="Title" className="field title-field" value={task.title} required maxLength={120} autoFocus onSave={(title) => run(() => updateTask(task.id, { title }))} />
             : <h1>{task.title}</h1>}
           <div className="row-badges">
             {canEdit && task.assigneeId
@@ -200,7 +214,7 @@ function Panel({ projectId, taskId }) {
           )}
           <div className="desc-card">
             <span className="field-label">Description</span>
-            {canEdit
+            {editing && canEdit
               ? <InlineField label="Description" multiline value={task.description} maxLength={2000} placeholder="What does this involve? Where?" onSave={(description) => run(() => updateTask(task.id, { description }))} />
               : <p className="preline">{task.description || 'No description yet.'}</p>}
           </div>
@@ -215,12 +229,12 @@ function Panel({ projectId, taskId }) {
         <section aria-labelledby="h-subtasks" className="subtask-list">
           <div className="subtask-list-head">
             <h2 id="h-subtasks">Subtasks{subtasks.length > 0 && <span className="group-count"> {subtasks.length}</span>}</h2>
-            <Link to="subtasks/new" className="pill pill-sm">Add a subtask</Link>
+            <Link to="subtasks/new" className="pill pill-icon" aria-label="Add a subtask" title="Add a subtask"><Icons.plus /></Link>
           </div>
           {subtasks.length ? (
             subtasks.map((t) => (t.assigneeId ? <HeldTaskCard key={t.id} task={t} /> : <OpenTaskCard key={t.id} task={t} />))
           ) : (
-            <p className="group-empty">No subtasks. Break this task into smaller steps by adding one.</p>
+            <p className="group-empty">Press the + button to add subtasks</p>
           )}
         </section>
         <Comments taskId={task.id} />

@@ -5,6 +5,11 @@
 	- Added a password confirmation to the account sign-up.
 	- Added an email confirmation box to signup.
 	- The app now defaults to light mode and dark mode is an experimental opt-in under account settings.
+	- Removed the following from the "side pane": Members, Messages, Chat, and Me.
+	- Cleaned up the home screen (home improvements).
+	- Changed the concept of "Issue" and "Task" to "Task" and "Subtask".
+	- Added "Projects", which are collections of tasks.
+	- Projects can be added to other projects as "sub projects".
 	
 	
 [Untested]

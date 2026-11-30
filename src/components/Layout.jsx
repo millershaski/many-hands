@@ -4,7 +4,6 @@ import { useAuth } from '../lib/auth.jsx';
 import { useData, useOnline } from '../lib/data.jsx';
 import { navLinks } from '../lib/nav.js';
 import { pageOf, projectPath } from '../lib/paths.js';
-import { SIDE_PANE_MAX } from '../lib/side-pane.js';
 import AssistantMount from '../assistant/index.jsx';
 import { Avatar, Icons, Loading, Logo } from './ui.jsx';
 
@@ -54,7 +53,7 @@ export default function Layout() {
             <NavLink key={p.id} to={projectPath(p.id)} className="side-project">{p.name}</NavLink>
           ))}
           {!loading && !sidePaneProjects.length && (
-            <span className="side-projects-empty">Add up to {SIDE_PANE_MAX} projects here from each project's page.</span>
+            <span className="side-projects-empty">Projects are automatically added here</span>
           )}
         </nav>
         {member && (

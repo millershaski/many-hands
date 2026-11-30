@@ -30,12 +30,13 @@ export async function updateMember(uid, patch) {
 }
 
 // A new project, or a subproject when parentId is set. Projects always start out active.
-export async function createProject(uid, { name, description, parentId }) {
+export async function createProject(uid, { name, description, parentId, dueDate }) {
   requireOnline();
   const ref = await addDoc(collection(db, 'projects'), {
     name,
     description,
     parentId: parentId || null,
+    dueDate: dueDate || null,
     status: 'active',
     createdBy: uid,
     createdAt: serverTimestamp(),

@@ -3,13 +3,13 @@ import { COMMUNITY_NAME } from '../firebase.config.js';
 import { useAuth } from '../lib/auth.jsx';
 import { useAction } from '../lib/errors.js';
 import { saveNewMember } from '../lib/api.js';
-import { EMAIL_MISMATCH, PASSWORD_MISMATCH, canSignUp, mismatches, passwordLengthError } from '../lib/signup.js';
+import { EMAIL_MISMATCH, PASSWORD_MISMATCH, canSignUp, mismatches, passwordLengthError, secretCodeError } from '../lib/signup.js';
 import { ErrorNote, FieldError, FormHead, Logo, PasswordInput } from '../components/ui.jsx';
 
 export default function AuthPage() {
   const { logIn, signUp, resetPassword } = useAuth();
   const [tab, setTab] = useState('login');
-  const [form, setForm] = useState({ name: '', email: '', confirmEmail: '', password: '', confirmPassword: '' });
+  const [form, setForm] = useState({ name: '', email: '', confirmEmail: '', password: '', confirmPassword: '', secretCode: '' });
   const [notice, setNotice] = useState('');
   // Which confirm boxes have been checked against the box above them (see mismatches()).
   const [checked, setChecked] = useState({});
@@ -40,9 +40,9 @@ export default function AuthPage() {
       return;
     }
     if (!canSignUp(form)) {
-      // Mismatches show on the boxes themselves, so the note only covers the password length.
+      // Mismatches show on the boxes themselves, so the note covers the password length and secret code.
       setChecked({ email: true, password: true });
-      setError(passwordLengthError(form.password));
+      setError(passwordLengthError(form.password) || secretCodeError(form.secretCode));
       return;
     }
     run(() => signUp({ name: form.name.trim(), email, password: form.password }));
@@ -105,6 +105,11 @@ export default function AuthPage() {
               onBlur={() => setChecked({ ...checked, password: true })}
               {...field('confirmPassword')}
             />
+          )}
+          {!isLogin && (
+            <label className="lbl">Secret Code
+              <input className="field" type="text" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} {...field('secretCode')} />
+            </label>
           )}
           <ErrorNote>{error}</ErrorNote>
           {error.startsWith('That email already') && (
