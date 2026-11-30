@@ -1,5 +1,6 @@
 // Builds the system prompt from data the app has already loaded. Community text goes in as data, not instructions.
 import { projectSchedule } from '../lib/schedule.js';
+import { dashboardItems } from '../lib/health.js';
 import { PROJECT_STATUS, tree } from '../lib/hierarchy.js';
 import { TASK_STATUS } from './plan.js';
 
@@ -35,9 +36,10 @@ export function buildSystemPrompt({ communityName, uid, meName, members, project
   let omitted = 0;
   for (const { item: project, depth } of active) {
     const its = tasks.filter((t) => t.projectId === project.id);
-    // The schedule counts the main tasks, as on the project's page; subtasks are listed under them.
+    // The schedule counts the main tasks and subprojects, as on the project's page; subtasks are
+    // listed under their tasks.
     const mains = its.filter((t) => !t.parentId);
-    const schedule = projectSchedule(project, mains, now);
+    const schedule = projectSchedule(project, dashboardItems(mains, projects.filter((p) => p.parentId === project.id)), now);
     const done = mains.filter((t) => t.status === 'done').length;
     const pad = '  '.repeat(depth);
     const chunk = [

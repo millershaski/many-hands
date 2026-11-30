@@ -27,11 +27,11 @@ import { ActionsMenu, ConfirmRow, ErrorNote, Icons, InlineField, Modal, PROJECT_
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
-// How many of the project's tasks are due on or before its due date (see schedule.js).
+// How many of the project's items (main tasks and subprojects) are due on or before its due date (see schedule.js).
 function ScheduleRing({ inTime, total }) {
   const circumference = 2 * Math.PI * 88;
   const dash = total ? (inTime / total) * circumference : 0;
-  const text = `${inTime} of ${total} ${total === 1 ? 'task' : 'tasks'} due on time`;
+  const text = `${inTime} of ${total} ${total === 1 ? 'item' : 'items'} due on time`;
   return (
     <div className="ring" role="img" aria-label={text}>
       <svg width="100%" height="100%" viewBox="0 0 200 200" aria-hidden="true">
@@ -41,7 +41,7 @@ function ScheduleRing({ inTime, total }) {
       </svg>
       <div className="ring-text">
         <span className="ring-number">{inTime}</span>
-        <span>of {total} {total === 1 ? 'task' : 'tasks'} due on time</span>
+        <span>of {total} {total === 1 ? 'item' : 'items'} due on time</span>
       </div>
     </div>
   );
@@ -105,7 +105,7 @@ export default function ProjectDetail() {
 
 function ProjectPage({ projectId }) {
   const { user, isAdmin } = useAuth();
-  const { projects, projectById, tasks: allTasks, topTasksOf, subprojectsOf, nameOf, sidePane } = useData();
+  const { projects, projectById, tasks: allTasks, itemsOf, subprojectsOf, nameOf, sidePane } = useData();
   const navigate = useNavigate();
   const [confirming, setConfirming] = useState(false);
   // Edit mode: the lock is opened, and the name and description can be changed in place.
@@ -125,11 +125,11 @@ function ProjectPage({ projectId }) {
     );
   }
 
-  // The project's main tasks. Its dashboard counts only these, not their subtasks.
-  const tasks = topTasksOf(project.id);
-  const stats = completionStats(tasks);
+  // The dashboard counts the project's items: its main tasks and subprojects, not what's under them.
+  const items = itemsOf(project.id);
+  const stats = completionStats(items);
   const taskRows = filterTaskRows(projectTaskRows(allTasks, project.id), filter);
-  const schedule = projectSchedule(project, tasks);
+  const schedule = projectSchedule(project, items);
   const subprojects = subprojectsOf(project.id);
   const ancestors = ancestorsOf(projects, project.id);
   const parent = ancestors[ancestors.length - 1];
@@ -271,9 +271,9 @@ function ProjectPage({ projectId }) {
           </div>
         </div>
         <div className="tiles">
-          <div className="tile tile-unfinished"><Icons.clipboard /><span className="tile-n">{stats.unfinished}</span><span>Tasks Unfinished</span></div>
-          <div className="tile tile-finished"><Icons.checkCircle /><span className="tile-n">{stats.finished}</span><span>Tasks Finished</span></div>
-          <div className="tile tile-total"><Icons.layers /><span className="tile-n">{stats.total}</span><span>Total Tasks</span></div>
+          <div className="tile tile-unfinished"><Icons.clipboard /><span className="tile-n">{stats.unfinished}</span><span>Items Unfinished</span></div>
+          <div className="tile tile-finished"><Icons.checkCircle /><span className="tile-n">{stats.finished}</span><span>Items Finished</span></div>
+          <div className="tile tile-total"><Icons.layers /><span className="tile-n">{stats.total}</span><span>Total Items</span></div>
         </div>
         <div className="percent-row">
           <span>Percentage complete</span>

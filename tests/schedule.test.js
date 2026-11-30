@@ -70,16 +70,16 @@ test('counts tasks in time, undated, late and unfinished', () => {
 // ---- the sentence ----
 const sentence = (p, tasks) => scheduleSentence(projectSchedule(p, tasks, now), fmt);
 test('sentences for overdue projects', () => {
-  assert.equal(sentence(project('2026-11-28'), [task('2026-11-20')]), 'Was due [2026-11-28]. 1 task is unfinished.');
-  assert.equal(sentence(project('2026-11-28'), [task(null), task(null)]), 'Was due [2026-11-28]. 2 tasks are unfinished.');
+  assert.equal(sentence(project('2026-11-28'), [task('2026-11-20')]), 'Was due [2026-11-28]. 1 item is unfinished.');
+  assert.equal(sentence(project('2026-11-28'), [task(null), task(null)]), 'Was due [2026-11-28]. 2 items are unfinished.');
 });
 test('sentences for projects behind schedule', () => {
-  assert.equal(sentence(project('2026-12-10'), [task(null)]), '1 task has no due date.');
-  assert.equal(sentence(project('2026-12-10'), [task('2026-12-20'), task('2026-12-21')]), '2 tasks are due after the project.');
-  assert.equal(sentence(project('2026-12-10'), [task(null), task(null), task('2026-12-20')]), '2 tasks have no due date and 1 task is due after the project.');
+  assert.equal(sentence(project('2026-12-10'), [task(null)]), '1 item has no due date.');
+  assert.equal(sentence(project('2026-12-10'), [task('2026-12-20'), task('2026-12-21')]), '2 items are due after the project.');
+  assert.equal(sentence(project('2026-12-10'), [task(null), task(null), task('2026-12-20')]), '2 items have no due date and 1 item is due after the project.');
 });
 test('sentences for projects on schedule', () => {
-  assert.equal(sentence(project('2026-12-10'), [task('2026-12-01')]), 'Every task is due by [2026-12-10].');
+  assert.equal(sentence(project('2026-12-10'), [task('2026-12-01')]), 'Every item is due by [2026-12-10].');
   assert.equal(sentence(project('2026-12-10'), []), 'Due [2026-12-10].');
   assert.equal(sentence(project(), [task(null)]), 'No due date.');
 });

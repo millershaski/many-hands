@@ -15,11 +15,11 @@ import { Avatar, DueBadge, ErrorNote, Icons, Modal, PROJECT_ICON, StatusBadge, S
 // A project in a list: a colored tile matching its badge, its name, and a chevron.
 // A project in a list: its tile, its name with "Completed" and its due date beneath, and a chevron.
 export function ProjectCard({ project, selected }) {
-  const { topTasksOf } = useData();
+  const { itemsOf } = useData();
   const look = projectLook(project);
   const Icon = PROJECT_ICON[look.icon];
-  // Overdue by its main tasks, as on the project's own page (see schedule.js).
-  const overdue = project.dueDate && projectSchedule(project, topTasksOf(project.id)).status === 'overdue';
+  // Overdue by its items, as on the project's own page (see schedule.js).
+  const overdue = project.dueDate && projectSchedule(project, itemsOf(project.id)).status === 'overdue';
   return (
     <Link
       to={projectPath(project.id)}
@@ -264,15 +264,15 @@ export function TaskRow({ task }) {
 // completed, it's marked Done; the ticked checkbox stands in for the tile's check.
 export function SubprojectCard({ project }) {
   const { user, isAdmin } = useAuth();
-  const { projects, topTasksOf } = useData();
+  const { projects, itemsOf } = useData();
   const { busy, error, run } = useAction();
   const look = projectLook(project, { check: false });
   const Icon = PROJECT_ICON[look.icon];
   const done = project.status === 'completed';
   const ctx = { uid: user.uid, isAdmin };
   const blocker = projectCheckBlocker(project, projects, ctx);
-  // Overdue by its main tasks, as on the project's own page (see schedule.js).
-  const overdue = Boolean(project.dueDate) && projectSchedule(project, topTasksOf(project.id)).status === 'overdue';
+  // Overdue by its items, as on the project's own page (see schedule.js).
+  const overdue = Boolean(project.dueDate) && projectSchedule(project, itemsOf(project.id)).status === 'overdue';
   return (
     <div className={`card task-row subproject-row${done ? ' is-done' : ''}`}>
       <input
