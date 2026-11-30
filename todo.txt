@@ -14,9 +14,6 @@ Replace "Add a task" and "
 The idea is that things should be "Actionable". Users want to know, "what am I supposed to do".
 
 
-In the task UI
-
-
 
 
 
