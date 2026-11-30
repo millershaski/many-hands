@@ -31,7 +31,7 @@ export function ProjectCard({ project, selected }) {
         <h3>{project.name}</h3>
         {(project.status === 'completed' || project.dueDate) && (
           <span className="project-card-meta">
-            {project.status === 'completed' && <StatusBadge status="completed" />}
+            {project.status === 'completed' && <StatusBadge status="done" />}
             {project.dueDate && (
               overdue
                 ? <span className="badge badge-due tone-risk">Overdue · {formatDue(project.dueDate)}</span>
@@ -212,12 +212,13 @@ export function TaskRow({ task }) {
 }
 
 // A subproject in its parent's page, laid out like a task row: a checkbox to complete or reopen
-// it, its tile and name, and its due date, which its creator can change from here.
+// it, its tile and name, and its due date, which its creator can change from here. Once it's
+// completed, it's marked Done; the ticked checkbox stands in for the tile's check.
 export function SubprojectCard({ project }) {
   const { user, isAdmin } = useAuth();
   const { projects, topTasksOf } = useData();
   const { busy, error, run } = useAction();
-  const look = projectLook(project);
+  const look = projectLook(project, { check: false });
   const Icon = PROJECT_ICON[look.icon];
   const done = project.status === 'completed';
   const ctx = { uid: user.uid, isAdmin };
@@ -238,7 +239,7 @@ export function SubprojectCard({ project }) {
       <span className={`project-tile project-tile-sm tone-${look.tone}`} aria-hidden="true"><Icon /></span>
       <Link to={projectPath(project.id)} className="stretched task-row-title">{project.name}</Link>
       <span className="task-row-meta">
-        {done && <StatusBadge status="completed" />}
+        {done && <StatusBadge status="done" />}
         <DueButton item={project} overdue={overdue} editable={canManageProject(project, ctx)} busy={busy} onChange={(dueDate) => run(() => updateProject(project.id, { dueDate }))} />
       </span>
       <ErrorNote>{error}</ErrorNote>

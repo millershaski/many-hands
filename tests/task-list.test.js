@@ -41,8 +41,11 @@ test('the holder and the task\'s overseers can tick a held task off', () => {
 test('other members cannot tick a task off', () => {
   assert.equal(canCheckOff(task(), ctxFor('stranger')), false);
 });
-test('a task nobody holds cannot be ticked off, even by its creator', () => {
-  assert.equal(canCheckOff(task({ assigneeId: null }), ctxFor('maker')), false);
+test("the task's owners can tick off a task nobody holds", () => {
+  for (const uid of ['maker', 'owner']) assert.equal(canCheckOff(task({ assigneeId: null }), ctxFor(uid)), true, uid);
+});
+test('other members cannot tick off a task nobody holds', () => {
+  assert.equal(canCheckOff(task({ assigneeId: null }), ctxFor('stranger')), false);
 });
 test('ticking marks a task done, and unticking puts it back to To do', () => {
   assert.equal(statusWhenChecked(true), 'done');
@@ -66,6 +69,11 @@ test('a completed project has a green check tile', () => {
 test('a picked icon replaces the automatic one, and the color still shows whether it is completed', () => {
   assert.deepEqual(projectLook({ status: 'active', icon: 'heart' }), { tone: 'project', icon: 'heart' });
   assert.deepEqual(projectLook({ status: 'completed', icon: 'star' }), { tone: 'covered', icon: 'star' });
+});
+test('with check off, a completed project keeps its icon, still green', () => {
+  assert.deepEqual(projectLook({ status: 'completed' }, { check: false }), { tone: 'covered', icon: 'clipboard' });
+  assert.deepEqual(projectLook({ status: 'completed', icon: 'star' }, { check: false }), { tone: 'covered', icon: 'star' });
+  assert.deepEqual(projectLook({ status: 'active' }, { check: false }), { tone: 'project', icon: 'clipboard' });
 });
 test('an unknown or missing icon falls back to the automatic one', () => {
   assert.deepEqual(projectLook({ status: 'active', icon: 'rocket' }), { tone: 'project', icon: 'clipboard' });

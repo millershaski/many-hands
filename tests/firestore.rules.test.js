@@ -349,6 +349,11 @@ test('an unassigned task cannot be edited without claiming it, except by its ove
   await assertSucceeds(updateDoc(doc(asUser('tom'), 'tasks/open'), { title: 'Edited by creator' }));
   await assertSucceeds(updateDoc(doc(asUser('pam'), 'tasks/open'), { title: 'Edited by project creator' }));
 });
+test("an unassigned task can be marked done and back by its overseers, but not by other members", async () => {
+  await assertFails(updateDoc(doc(asUser('bob'), 'tasks/open'), { status: 'done' }));
+  await assertSucceeds(updateDoc(doc(asUser('tom'), 'tasks/open'), { status: 'done' }));
+  await assertSucceeds(updateDoc(doc(asUser('pam'), 'tasks/open'), { status: 'todo' }));
+});
 test('a second person cannot claim a task that was just taken', async () => {
   await assertSucceeds(updateDoc(doc(asUser('bob'), 'tasks/open'), { assigneeId: 'bob' }));
   await assertFails(updateDoc(doc(asUser('root'), 'tasks/open'), { assigneeId: 'root' }));

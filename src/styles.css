@@ -79,6 +79,8 @@ button:disabled { cursor: default; opacity: 0.6; }
 .pill-danger, .pill-danger:hover { background: var(--danger); color: var(--on-danger); font-weight: 600; }
 /* A round button holding just an icon, like "+". Give it an aria-label, since there's no text. */
 .pill.pill-icon { width: var(--tap); height: var(--tap); padding: 0; }
+.pill.pill-icon-sm { width: 36px; height: 36px; min-height: 36px; }
+.pill-icon-sm svg { width: 18px; height: 18px; }
 .pill-plain, .pill-plain:hover { background: var(--surface-raised); color: var(--ink); font-weight: 600; }
 .textlink {
   display: inline-flex;
@@ -568,6 +570,7 @@ span.assignee-chip:hover { background: var(--card-tint); }
 .search-field svg { position: absolute; top: 50%; left: var(--space-4); transform: translateY(-50%); color: var(--ink-2); pointer-events: none; }
 .search-field .field { padding-left: 46px; }
 .pill.add-btn { width: 54px; height: 54px; flex-shrink: 0; border-radius: var(--radius-md); }
+.list-title { display: flex; align-items: center; gap: var(--space-3); }
 .list-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); }
 
 .card.project-card { flex-direction: row; align-items: center; gap: var(--space-4); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--surface); box-shadow: 0 0 0 1px var(--separator), var(--shadow-xs); }
@@ -606,7 +609,6 @@ span.assignee-chip:hover { background: var(--card-tint); }
 .hero.hero-project { align-items: flex-start; gap: var(--space-4); padding: var(--space-3) var(--gutter) var(--space-6); text-align: left; }
 .hero-project .display-sm { font-size: 34px; }
 .hero-project .meta-row, .hero-project .crumbs { justify-content: flex-start; }
-.project-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: var(--space-3); width: 100%; }
 .pill.pill-square { gap: var(--space-2); min-height: 50px; padding: 0 var(--space-4); border-radius: var(--radius-md); font-size: 16px; font-weight: 600; }
 .pill.pill-outline, .pill.pill-outline:hover { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--separator-strong); }
 
@@ -728,7 +730,6 @@ span.assignee-chip:hover { background: var(--card-tint); }
   .detail-bar { position: static; padding: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
   .hero.hero-project { padding: 0; }
   .hero-project .display-sm { font-size: 44px; }
-  .project-actions { display: flex; flex-wrap: wrap; width: auto; }
   .dark-band { margin: 0; padding: var(--space-6) var(--space-7); }
   .ring { width: 168px; height: 168px; }
   .ring-text { font-size: 13px; }

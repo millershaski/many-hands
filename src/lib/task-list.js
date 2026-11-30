@@ -20,8 +20,8 @@ export function emptyTaskText(filter = 'all') {
 }
 
 // The checkbox marks a task done, or back to To do. It's for whoever may change its status
-// (see canChangeStatus), and only once someone holds it: a task nobody holds can't be underway.
-export const canCheckOff = (task, ctx) => Boolean(task.assigneeId) && canChangeStatus(task, ctx);
+// (see canChangeStatus): whoever holds it, and the task's owners, even when nobody holds it.
+export const canCheckOff = (task, ctx) => canChangeStatus(task, ctx);
 export const statusWhenChecked = (checked) => (checked ? 'done' : 'todo');
 
 // The button beside a task's due date on its page, for the same people as the checkbox:

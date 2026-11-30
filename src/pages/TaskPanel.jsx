@@ -198,7 +198,7 @@ function Panel({ projectId, taskId }) {
             ? <InlineField label="Title" className="field title-field" value={task.title} required maxLength={120} autoFocus onSave={(title) => run(() => updateTask(task.id, { title }))} />
             : <h1>{task.title}</h1>}
           <div className="row-badges">
-            {/* Like the checkbox in task lists: for the holder and the task's owners, once someone holds it. */}
+            {/* Like the checkbox in task lists: for the holder and the task's owners. */}
             {!checkable && !done && <StatusBadge status={task.status} />}
             <CompleteButton completed={done} action={taskStatusButton(task)} editable={checkable} busy={busy} what="task" onPress={setStatus} />
             <DueButton

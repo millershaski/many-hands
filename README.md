@@ -89,7 +89,7 @@ Open the site in two separate browser profiles, or one normal window and one pri
 | A project | The project shows no Mark complete, Edit or Delete. B can still add tasks and subprojects to it. |
 | A task assigned to A | B sees no status control, Edit or Delete, and a note that only A and whoever set the task up can change it. |
 | A comment on that task | The comment has no Edit or Delete. B can still add their own comment and edit it. |
-| An unassigned task | **Take this task** works and assigns it to B. |
+| An unassigned task | **Assign to... > Assign to me** works and assigns it to B. |
 
 To confirm the server enforces this, and not only the UI, run the rules tests in the next section. They try these same writes directly against the rules.
 

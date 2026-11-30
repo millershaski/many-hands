@@ -131,7 +131,6 @@ function ProjectPage({ projectId }) {
   const taskRows = filterTaskRows(projectTaskRows(allTasks, project.id), filter);
   const schedule = projectSchedule(project, tasks);
   const subprojects = subprojectsOf(project.id);
-  const doneSubprojects = subprojects.filter((p) => p.status === 'completed').length;
   const ancestors = ancestorsOf(projects, project.id);
   const parent = ancestors[ancestors.length - 1];
   const back = parent ? projectPath(parent.id) : '/projects';
@@ -253,12 +252,6 @@ function ProjectPage({ projectId }) {
             {isAdmin && !isCreator && <span className="admin-note"><Icons.admin width="16" height="16" />You can manage this as an admin.</span>}
           </div>
         )}
-        <div className="project-actions">
-          <Link to={`${projectPath(project.id)}/tasks/new`} className="pill pill-square"><Icons.plus />Add a task</Link>
-          {canAddSubproject(project) && (
-            <Link to={`${projectPath(project.id)}/subprojects/new`} className="pill pill-square pill-outline"><Icons.layers />Add a subproject</Link>
-          )}
-        </div>
         {confirming && (
           <ConfirmRow question={deleteQuestion()} busy={busy} onConfirm={doDelete} onCancel={() => setConfirming(false)} />
         )}
@@ -288,21 +281,31 @@ function ProjectPage({ projectId }) {
         </div>
       </section>
 
-      {subprojects.length > 0 && (
+      {/* A completed project can't get new subprojects, so with none it has no section. */}
+      {(subprojects.length > 0 || canAddSubproject(project)) && (
         <section aria-labelledby="h-subprojects" className="detail-section">
           <div className="list-head">
-            <h2 id="h-subprojects" className="list-heading">Subprojects</h2>
-            <span className="muted-sm" title="All subprojects need to be completed before this project can be">{doneSubprojects} of {subprojects.length} completed</span>
+            <div className="list-title">
+              <h2 id="h-subprojects" className="list-heading">Subprojects</h2>
+              {canAddSubproject(project) && (
+                <Link to={`${projectPath(project.id)}/subprojects/new`} className="pill pill-icon pill-icon-sm" aria-label="Add a subproject" title="Add a subproject"><Icons.plus /></Link>
+              )}
+            </div>
           </div>
-          <div className="project-list">
-            {subprojects.map((p) => <SubprojectCard key={p.id} project={p} />)}
-          </div>
+          {subprojects.length > 0 && (
+            <div className="project-list">
+              {subprojects.map((p) => <SubprojectCard key={p.id} project={p} />)}
+            </div>
+          )}
         </section>
       )}
 
       <section aria-labelledby="h-project-tasks" className="detail-section">
         <div className="list-head">
-          <h2 id="h-project-tasks" className="list-heading">Tasks</h2>
+          <div className="list-title">
+            <h2 id="h-project-tasks" className="list-heading">Tasks</h2>
+            <Link to={`${projectPath(project.id)}/tasks/new`} className="pill pill-icon pill-icon-sm" aria-label="Add a task" title="Add a task"><Icons.plus /></Link>
+          </div>
           <div className="tabs" role="group" aria-label="Show">
             {Object.entries(TASK_FILTERS).map(([key, text]) => (
               <button key={key} type="button" className={`tab${filter === key ? ' is-on' : ''}`} aria-pressed={filter === key} onClick={() => setFilter(key)}>{text}</button>
