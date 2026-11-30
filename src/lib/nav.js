@@ -1,10 +1,10 @@
 // The main menu: a left side pane on wide screens, a bar along the bottom on phones.
-// Kept short on purpose, to keep the app simple. Members, Messages, Chat and Me are left out:
-// their pages still exist and are reached from links elsewhere (Me from your name in the
-// side pane and from Home, member profiles from project creators and task assignees).
+// Kept short on purpose, to keep the app simple. Home opens your account page (Me) for now, until
+// the home page is redesigned. Members, Messages and Chat are left out: their pages still exist
+// and are reached from links elsewhere (member profiles from project creators and task assignees).
 // On wide screens, the side pane also lists up to 20 of your projects, under Quick Access (see side-pane.js).
 const LINKS = [
-  { to: '/', label: 'Home', end: true },
+  { to: '/me', label: 'Home' },
   { to: '/projects', label: 'Projects' },
   { to: '/calendar', label: 'Calendar' },
 ];
