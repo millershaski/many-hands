@@ -23,7 +23,7 @@ import { TASK_FILTERS, emptyTaskText, filterTaskRows } from '../lib/task-list.js
 import { deleteProject, saveSidePane, setProjectIcon, updateProject } from '../lib/api.js';
 import { PROJECT_ICONS, projectLook } from '../lib/project-look.js';
 import { CompleteButton, DueButton, SubprojectCard, TaskTree } from '../components/cards.jsx';
-import { ActionsMenu, ConfirmRow, ErrorNote, Icons, InlineField, Modal, PROJECT_ICON, ScheduleBadge } from '../components/ui.jsx';
+import { ActionsMenu, ConfirmRow, ErrorNote, Icons, InlineField, Modal, PROJECT_ICON, ScheduleBadge, clickPoint } from '../components/ui.jsx';
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
@@ -49,7 +49,7 @@ function ScheduleRing({ inTime, total }) {
 
 // "Change project icon": picking one saves it and closes. Automatic goes back to the icon that
 // follows the project's state.
-function IconPicker({ project, onClose }) {
+function IconPicker({ project, at, onClose }) {
   const { busy, error, run } = useAction();
   const look = projectLook({ ...project, icon: null });
   const Auto = PROJECT_ICON[look.icon];
@@ -58,7 +58,7 @@ function IconPicker({ project, onClose }) {
     onClose();
   });
   return (
-    <Modal title="Change project icon" onClose={onClose}>
+    <Modal title="Change project icon" at={at} onClose={onClose}>
       <div className="form icon-picker">
         <div className="icon-grid" role="group" aria-label="Project icon">
           <button
@@ -110,7 +110,7 @@ function ProjectPage({ projectId }) {
   const [confirming, setConfirming] = useState(false);
   // Edit mode: the lock is opened, and the name and description can be changed in place.
   const [editing, setEditing] = useState(false);
-  const [pickingIcon, setPickingIcon] = useState(false);
+  const [iconAt, setIconAt] = useState(null);
   const [filter, setFilter] = useState('all');
   const { busy, error, setError, run } = useAction();
 
@@ -173,7 +173,7 @@ function ProjectPage({ projectId }) {
         {completed ? 'Reopen' : 'Mark complete'}
       </button>
       <Link to={`${projectPath(project.id)}/edit`} className="menu-item">Edit</Link>
-      <button type="button" className="menu-item" onClick={() => setPickingIcon(true)}>Change project icon</button>
+      <button type="button" className="menu-item" onClick={(e) => setIconAt(clickPoint(e))}>Change project icon</button>
       <button type="button" className="menu-item danger" onClick={() => setConfirming(true)}>Delete</button>
     </>
   );
@@ -323,7 +323,7 @@ function ProjectPage({ projectId }) {
         )}
       </section>
 
-      {pickingIcon && canManage && <IconPicker project={project} onClose={() => setPickingIcon(false)} />}
+      {iconAt && canManage && <IconPicker project={project} at={iconAt} onClose={() => setIconAt(null)} />}
       <Outlet />
     </div>
   );

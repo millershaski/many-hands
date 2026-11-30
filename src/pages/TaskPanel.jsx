@@ -9,7 +9,7 @@ import { projectPath, taskPath } from '../lib/paths.js';
 import { AssignPicker, CompleteButton, DueButton, TaskStatus, TaskTree } from '../components/cards.jsx';
 import { assignChoices, canCheckOff, canOpenAssign, taskStatusButton } from '../lib/task-list.js';
 import { isOverdue } from '../lib/dates.js';
-import { Avatar, ConfirmRow, ErrorNote, Icons, InlineField, Modal, formatWhen } from '../components/ui.jsx';
+import { Avatar, ConfirmRow, ErrorNote, Icons, InlineField, Modal, clickPoint, formatWhen } from '../components/ui.jsx';
 
 function Comment({ comment }) {
   const { user } = useAuth();
@@ -115,7 +115,7 @@ function Panel({ projectId, taskId }) {
   const [confirming, setConfirming] = useState(false);
   // Edit mode: the lock is opened, and the title and description can be changed in place.
   const [editing, setEditing] = useState(false);
-  const [assigning, setAssigning] = useState(false);
+  const [assignAt, setAssignAt] = useState(null);
   const { busy, error, run } = useAction();
 
   const task = taskById.get(taskId);
@@ -214,7 +214,7 @@ function Panel({ projectId, taskId }) {
             <div className="assigned-row">
               {/* Opens the assign window when there's anything to choose there (see assignChoices). */}
               {canOpenAssign(assignChoices(task, ctx, members)) ? (
-                <button type="button" className="assignee-chip" title="Change who this is assigned to" onClick={() => setAssigning(true)}>
+                <button type="button" className="assignee-chip" title="Change who this is assigned to" onClick={(e) => setAssignAt(clickPoint(e))}>
                   <Avatar id={task.assigneeId} name={assigneeName} size={36} />
                   Assigned to {mine ? 'you' : assigneeName}
                 </button>
@@ -227,7 +227,7 @@ function Panel({ projectId, taskId }) {
             </div>
           ) : (
             <div className="take-box">
-              <button type="button" className="pill pill-sm take" onClick={() => setAssigning(true)}>Assign to...</button>
+              <button type="button" className="pill pill-sm take" onClick={(e) => setAssignAt(clickPoint(e))}>Assign to...</button>
             </div>
           )}
           <div className="desc-card">
@@ -251,7 +251,7 @@ function Panel({ projectId, taskId }) {
         </section>
         <Comments taskId={task.id} />
       </div>
-      {assigning && <AssignPicker task={task} onClose={() => setAssigning(false)} />}
+      {assignAt && <AssignPicker task={task} at={assignAt} onClose={() => setAssignAt(null)} />}
       <Outlet />
     </Modal>
   );
