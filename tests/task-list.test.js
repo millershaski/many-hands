@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TASK_FILTERS, canCheckOff, emptyTaskText, filterTaskRows, statusWhenChecked } from '../src/lib/task-list.js';
+import { TASK_FILTERS, assignChoices, canCheckOff, canOpenAssign, emptyTaskText, filterTaskRows, statusWhenChecked } from '../src/lib/task-list.js';
 import { PROJECT_ICONS, isProjectIcon, projectLook } from '../src/lib/project-look.js';
 
 const row = (id, status, depth = 0) => ({ item: { id, status }, depth });
@@ -78,4 +78,44 @@ test('the database rules accept exactly the icons the picker offers', async () =
   const list = rules.match(/incoming\(\)\.icon in \[([^\]]*)\]/)[1];
   const allowed = [...list.matchAll(/'([^']+)'/g)].map((m) => m[1]);
   assert.deepEqual(allowed, PROJECT_ICONS.map((i) => i.key));
+});
+
+// ---- the assign window ----
+const people = [{ id: 'hal' }, { id: 'maker' }, { id: 'owner' }, { id: 'stranger' }];
+const ids = (list) => list.map((m) => m.id);
+test('anyone can assign a task nobody holds to themselves', () => {
+  assert.equal(assignChoices(task({ assigneeId: null }), ctxFor('stranger'), people).me, true);
+});
+test('other members can only take it themselves, not hand it to someone else', () => {
+  assert.deepEqual(assignChoices(task({ assigneeId: null }), ctxFor('stranger'), people).others, []);
+});
+test('whoever set up the task, or its project, can hand it to anyone else', () => {
+  assert.deepEqual(ids(assignChoices(task({ assigneeId: null }), ctxFor('maker'), people).others), ['hal', 'owner', 'stranger']);
+  assert.deepEqual(ids(assignChoices(task({ assigneeId: null }), ctxFor('owner'), people).others), ['hal', 'maker', 'stranger']);
+});
+test('a task someone holds cannot be taken with Assign to me', () => {
+  assert.equal(assignChoices(task(), ctxFor('stranger'), people).me, false);
+});
+test('a task nobody holds cannot be made unassigned', () => {
+  assert.equal(assignChoices(task({ assigneeId: null }), ctxFor('maker'), people).unassign, false);
+});
+test('on a held task, whoever may change it can reassign it, take it, or unassign it', () => {
+  const choices = assignChoices(task({ assigneeId: 'hal' }), ctxFor('maker'), people);
+  assert.equal(choices.me, true);
+  assert.equal(choices.unassign, true);
+  assert.deepEqual(ids(choices.others), ['owner', 'stranger']);
+});
+test('whoever holds a task can only give it up, not hand it to someone else', () => {
+  const choices = assignChoices(task({ assigneeId: 'hal' }), ctxFor('hal'), people);
+  assert.deepEqual(choices, { me: false, others: [], unassign: true });
+  assert.equal(canOpenAssign(choices), true);
+});
+test('other members have nothing to do on a held task, so the window does not open for them', () => {
+  const choices = assignChoices(task({ assigneeId: 'hal' }), ctxFor('stranger'), people);
+  assert.deepEqual(choices, { me: false, others: [], unassign: false });
+  assert.equal(canOpenAssign(choices), false);
+});
+test('the window opens whenever there is something to choose', () => {
+  assert.equal(canOpenAssign(assignChoices(task({ assigneeId: null }), ctxFor('stranger'), people)), true);
+  assert.equal(canOpenAssign(assignChoices(task({ assigneeId: 'hal' }), ctxFor('maker'), people)), true);
 });

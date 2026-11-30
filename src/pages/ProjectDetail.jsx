@@ -20,7 +20,7 @@ import { isPinned, togglePin } from '../lib/side-pane.js';
 import { TASK_FILTERS, emptyTaskText, filterTaskRows } from '../lib/task-list.js';
 import { deleteProject, saveSidePane, setProjectIcon, updateProject } from '../lib/api.js';
 import { PROJECT_ICONS, projectLook } from '../lib/project-look.js';
-import { ProjectCard, TaskRow } from '../components/cards.jsx';
+import { SubprojectCard, TaskTree } from '../components/cards.jsx';
 import { ActionsMenu, ConfirmRow, ErrorNote, Icons, InlineField, Modal, PROJECT_ICON, ScheduleBadge, StatusBadge } from '../components/ui.jsx';
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -281,7 +281,7 @@ function ProjectPage({ projectId }) {
             <span className="muted-sm" title="All subprojects need to be completed before this project can be">{doneSubprojects} of {subprojects.length} completed</span>
           </div>
           <div className="project-list">
-            {subprojects.map((p) => <ProjectCard key={p.id} project={p} />)}
+            {subprojects.map((p) => <SubprojectCard key={p.id} project={p} />)}
           </div>
         </section>
       )}
@@ -296,9 +296,8 @@ function ProjectPage({ projectId }) {
           </div>
         </div>
         {taskRows.length ? (
-          <ul className="task-list">
-            {taskRows.map(({ item, depth }) => <TaskRow key={item.id} task={item} depth={depth} />)}
-          </ul>
+          // In the All tab, subtasks fold under their task; the To do and Done tabs are flat.
+          <TaskTree key={filter} rows={taskRows} collapsible={filter === 'all'} />
         ) : (
           <p className="empty">
             {emptyTaskText(filter)}

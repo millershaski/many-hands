@@ -31,6 +31,13 @@ export function formatDue(iso, now = new Date()) {
   return date.toLocaleDateString([], options);
 }
 
+// A task's due date as shown on its row: the date, marked when overdue. '' when it has none.
+export function dueText(item, now = new Date()) {
+  if (!item.dueDate) return '';
+  const when = formatDue(item.dueDate, now);
+  return isOverdue(item, now) ? `Overdue · ${when}` : when;
+}
+
 // Dated tasks first, soonest first. Undated tasks keep their order, since Array.sort is stable.
 export function bySoonestDue(a, b) {
   if (a.dueDate && b.dueDate) return a.dueDate < b.dueDate ? -1 : a.dueDate > b.dueDate ? 1 : 0;

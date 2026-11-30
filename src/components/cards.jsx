@@ -1,87 +1,19 @@
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../lib/auth.jsx';
 import { useData } from '../lib/data.jsx';
 import { useAction } from '../lib/errors.js';
-import { formatDue } from '../lib/dates.js';
-import { takeTask, updateTask } from '../lib/api.js';
+import { formatDue, isOverdue } from '../lib/dates.js';
+import { takeTask, updateProject, updateTask } from '../lib/api.js';
 import { projectPath, taskPath } from '../lib/paths.js';
 import { projectLook } from '../lib/project-look.js';
+import { canEditTask, canManageProject, collapsibleRows, projectCheckBlocker, projectStatusWhenChecked } from '../lib/hierarchy.js';
 import { projectSchedule } from '../lib/schedule.js';
-import { canCheckOff, statusWhenChecked } from '../lib/task-list.js';
-import { Avatar, DueBadge, ErrorNote, Icons, LockNote, PROJECT_ICON, StatusBadge, firstName } from './ui.jsx';
-
-export function TakeButton({ taskId }) {
-  const { user } = useAuth();
-  const { busy, error, run } = useAction();
-  return (
-    <>
-      <button type="button" className="pill pill-sm take" disabled={busy} onClick={() => run(() => takeTask(taskId, user.uid))}>
-        {busy ? 'Taking…' : 'Take this task'}
-      </button>
-      <ErrorNote>{error}</ErrorNote>
-    </>
-  );
-}
-
-// "3 subtasks, 1 done", or nothing when a task has none.
-function SubtaskCount({ taskId }) {
-  const { subtasksOf } = useData();
-  const subtasks = subtasksOf(taskId);
-  if (!subtasks.length) return null;
-  const done = subtasks.filter((t) => t.status === 'done').length;
-  return <span className="muted-sm">{subtasks.length} {subtasks.length === 1 ? 'subtask' : 'subtasks'}{done ? `, ${done} done` : ''}</span>;
-}
-
-// Unclaimed subtask, as in a task's subtask list.
-export function OpenTaskCard({ task }) {
-  return (
-    <article className="card task-card">
-      <h3><Link to={taskPath(task)} className="stretched">{task.title}</Link></h3>
-      {task.description && <p className="clamp muted">{task.description}</p>}
-      <SubtaskCount taskId={task.id} />
-      <div className="task-card-foot">
-        <StatusBadge status={task.status} />
-        <DueBadge item={task} />
-        <span className="muted-sm">No one yet</span>
-        <TakeButton taskId={task.id} />
-      </div>
-    </article>
-  );
-}
-
-// Task somebody holds: who holds it, and what they've done with it.
-export function HeldTaskCard({ task }) {
-  const { user } = useAuth();
-  const { nameOf } = useData();
-  const mine = task.assigneeId === user.uid;
-  const name = nameOf(task.assigneeId);
-  return (
-    <article className={`card task-card${mine ? ' is-mine' : ''}`}>
-      <div className="row-between">
-        <h3><Link to={taskPath(task)} className="stretched">{task.title}</Link></h3>
-        {mine ? <span className="badge tone-accent">Yours</span> : <StatusBadge status={task.status} />}
-      </div>
-      <DueBadge item={task} />
-      <SubtaskCount taskId={task.id} />
-      {mine ? (
-        <>
-          <span className="muted">{TASK_LABEL[task.status]}</span>
-          <span className="accent-text">Open, edit or comment ›</span>
-        </>
-      ) : (
-        <>
-          <span className="muted">{name}</span>
-          <LockNote>{firstName(name)} holds this one.</LockNote>
-        </>
-      )}
-    </article>
-  );
-}
-
-const TASK_LABEL = { todo: 'To do', doing: 'Doing', done: 'Done' };
+import { assignChoices, canCheckOff, statusWhenChecked } from '../lib/task-list.js';
+import { Avatar, DueBadge, ErrorNote, Icons, Modal, PROJECT_ICON, StatusBadge, firstName } from './ui.jsx';
 
 // A project in a list: a colored tile matching its badge, its name, and a chevron.
-// A project in a list: its tile, its name and due date, "Completed" once it is, and a chevron.
+// A project in a list: its tile, its name with "Completed" and its due date beneath, and a chevron.
 export function ProjectCard({ project, selected }) {
   const { topTasksOf } = useData();
   const look = projectLook(project);
@@ -97,32 +29,121 @@ export function ProjectCard({ project, selected }) {
       <span className={`project-tile tone-${look.tone}`} aria-hidden="true"><Icon /></span>
       <span className="project-card-text">
         <h3>{project.name}</h3>
-        {project.dueDate && (
-          overdue
-            ? <span className="badge badge-due tone-risk">Overdue · {formatDue(project.dueDate)}</span>
-            : <span className="muted-sm" title="Due date">{formatDue(project.dueDate)}</span>
+        {(project.status === 'completed' || project.dueDate) && (
+          <span className="project-card-meta">
+            {project.status === 'completed' && <StatusBadge status="completed" />}
+            {project.dueDate && (
+              overdue
+                ? <span className="badge badge-due tone-risk">Overdue · {formatDue(project.dueDate)}</span>
+                : <span className="muted-sm" title="Due date">{formatDue(project.dueDate)}</span>
+            )}
+          </span>
         )}
       </span>
-      {project.status === 'completed' && <StatusBadge status="completed" />}
       <Icons.chevron className="project-card-chevron" />
     </Link>
   );
 }
 
-// One line in a project's task list: a checkbox to tick it off, its title and status, and who holds
-// it, or a button to take it. Subtasks are indented under the task they belong to.
-export function TaskRow({ task, depth = 0 }) {
+// The assign window for a task nobody holds: "Assign to me" first, then everyone else when you
+// may hand the task to them (see assignChoices). Picking someone assigns it and closes.
+export function AssignPicker({ task, onClose }) {
+  const { user, member, isAdmin } = useAuth();
+  const { members, taskById, projectById } = useData();
+  const { busy, error, run } = useAction();
+  const { me, others, unassign } = assignChoices(task, { uid: user.uid, isAdmin, taskById, projectById }, members);
+  const assign = (id) => run(async () => {
+    // Taking a task nobody holds is a claim; anything else is an edit (firestore.rules allows each).
+    if (id === user.uid && !task.assigneeId) await takeTask(task.id, id);
+    // A task nobody holds can't be underway, so unassigning puts it back to To do.
+    else if (id === null) await updateTask(task.id, { assigneeId: null, status: 'todo' });
+    else await updateTask(task.id, { assigneeId: id });
+    onClose();
+  });
+  const row = (person, label) => (
+    <button key={person.id} type="button" className="assign-row assign-pick" disabled={busy} onClick={() => assign(person.id)}>
+      <Avatar id={person.id} name={person.name} size={34} />
+      <span className="assign-name">{label}</span>
+    </button>
+  );
+  return (
+    <Modal title={`Assign “${task.title}”`} onClose={onClose}>
+      <div className="form assign-picker">
+        <div className="assign-list">
+          {me && row(member, 'Assign to me')}
+          {others.map((person) => row(person, person.name))}
+          {unassign && (
+            <button type="button" className="assign-row assign-pick" disabled={busy} onClick={() => assign(null)}>
+              <span className="avatar avatar-none" aria-hidden="true">?</span>
+              <span className="assign-name">Unassigned</span>
+            </button>
+          )}
+        </div>
+        <ErrorNote>{error}</ErrorNote>
+      </div>
+    </Modal>
+  );
+}
+
+// A task's or subproject's due date on its card, with a calendar icon. Whoever may change it can
+// click it to pick a new date (the picker's Clear button removes it); everyone else just sees the
+// date, if there is one.
+function DueButton({ item, overdue, editable, busy, onChange }) {
+  const input = useRef(null);
+  const text = item.dueDate ? `${overdue ? 'Overdue · ' : ''}${formatDue(item.dueDate)}` : '';
+  const tone = overdue ? 'tone-risk' : 'tone-todo';
+  if (!editable) {
+    return text ? <span className={`badge badge-icon ${tone}`} title="Due date"><Icons.calendar width="14" height="14" />{text}</span> : null;
+  }
+  const open = () => {
+    try {
+      input.current.showPicker();
+    } catch {
+      input.current.focus();
+    }
+  };
+  return (
+    <span className="task-due">
+      <button
+        type="button"
+        className={`badge badge-icon task-due-btn ${tone}`}
+        aria-label={text ? `Due ${formatDue(item.dueDate)}. Change due date` : 'Set due date'}
+        title={text ? 'Change due date' : 'Set due date'}
+        disabled={busy}
+        onClick={open}
+      >
+        <Icons.calendar width="14" height="14" />
+        {text}
+      </button>
+      <input
+        ref={input}
+        type="date"
+        className="task-due-input"
+        tabIndex={-1}
+        aria-hidden="true"
+        value={item.dueDate || ''}
+        onChange={(e) => onChange(e.target.value || null)}
+      />
+    </span>
+  );
+}
+
+// One task in a list: a checkbox to tick it off, its title and status, and who holds it, or a
+// button to take it. TaskTree places it, indented under the task it belongs to.
+export function TaskRow({ task }) {
   const { user, isAdmin } = useAuth();
   const { nameOf, taskById, projectById } = useData();
   const { busy, error, run } = useAction();
+  const [assigning, setAssigning] = useState(false);
   const done = task.status === 'done';
-  const checkable = canCheckOff(task, { uid: user.uid, isAdmin, taskById, projectById });
+  const ctx = { uid: user.uid, isAdmin, taskById, projectById };
+  const checkable = canCheckOff(task, ctx);
   const holder = task.assigneeId ? (task.assigneeId === user.uid ? 'you' : nameOf(task.assigneeId)) : null;
   const whyLocked = task.assigneeId
     ? `Only ${holder === 'you' ? 'you' : firstName(holder)} and whoever set this task up can tick it off.`
-    : 'Take this task before ticking it off.';
+    : 'Assign this task before ticking it off.';
   return (
-    <li className={`card task-row${depth ? ' is-sub' : ''}${done ? ' is-done' : ''}`} style={depth ? { '--depth': depth } : undefined}>
+    <div className={`card task-row${done ? ' is-done' : ''}`}>
       <input
         type="checkbox"
         className="task-check"
@@ -135,7 +156,7 @@ export function TaskRow({ task, depth = 0 }) {
       <Link to={taskPath(task)} className="stretched task-row-title">{task.title}</Link>
       <span className="task-row-meta">
         <StatusBadge status={task.status} />
-        <DueBadge item={task} />
+        <DueButton item={task} overdue={isOverdue(task)} editable={canEditTask(task, ctx)} busy={busy} onChange={(dueDate) => run(() => updateTask(task.id, { dueDate }))} />
         {task.assigneeId ? (
           <span className="task-holder" title={`Held by ${holder}`}>
             <Avatar id={task.assigneeId} name={nameOf(task.assigneeId)} size={30} />
@@ -145,17 +166,53 @@ export function TaskRow({ task, depth = 0 }) {
           <button
             type="button"
             className="icon-btn task-take"
-            aria-label={`Take “${task.title}”`}
-            title="Take this task"
+            aria-label={`Assign “${task.title}”`}
+            title="Assign"
             disabled={busy}
-            onClick={() => run(() => takeTask(task.id, user.uid))}
+            onClick={() => setAssigning(true)}
           >
             <Icons.userPlus />
           </button>
         )}
       </span>
       <ErrorNote>{error}</ErrorNote>
-    </li>
+      {assigning && <AssignPicker task={task} onClose={() => setAssigning(false)} />}
+    </div>
+  );
+}
+
+// A subproject in its parent's page, laid out like a task row: a checkbox to complete or reopen
+// it, its tile and name, and its due date, which its creator can change from here.
+export function SubprojectCard({ project }) {
+  const { user, isAdmin } = useAuth();
+  const { projects, topTasksOf } = useData();
+  const { busy, error, run } = useAction();
+  const look = projectLook(project);
+  const Icon = PROJECT_ICON[look.icon];
+  const done = project.status === 'completed';
+  const ctx = { uid: user.uid, isAdmin };
+  const blocker = projectCheckBlocker(project, projects, ctx);
+  // Overdue by its main tasks, as on the project's own page (see schedule.js).
+  const overdue = Boolean(project.dueDate) && projectSchedule(project, topTasksOf(project.id)).status === 'overdue';
+  return (
+    <div className={`card task-row subproject-row${done ? ' is-done' : ''}`}>
+      <input
+        type="checkbox"
+        className="task-check"
+        aria-label={`Completed: ${project.name}`}
+        title={blocker || undefined}
+        checked={done}
+        disabled={Boolean(blocker) || busy}
+        onChange={(e) => run(() => updateProject(project.id, { status: projectStatusWhenChecked(e.target.checked) }))}
+      />
+      <span className={`project-tile project-tile-sm tone-${look.tone}`} aria-hidden="true"><Icon /></span>
+      <Link to={projectPath(project.id)} className="stretched task-row-title">{project.name}</Link>
+      <span className="task-row-meta">
+        {done && <StatusBadge status="completed" />}
+        <DueButton item={project} overdue={overdue} editable={canManageProject(project, ctx)} busy={busy} onChange={(dueDate) => run(() => updateProject(project.id, { dueDate }))} />
+      </span>
+      <ErrorNote>{error}</ErrorNote>
+    </div>
   );
 }
 
@@ -173,5 +230,48 @@ export function MyTaskCard({ task }) {
       <span className="muted">{project?.name}{parent && ` › ${parent.title}`}</span>
       <DueBadge item={task} />
     </Link>
+  );
+}
+
+// An arrow that shows or hides what's under a project or task, as in All Projects and task lists.
+export function TreeToggle({ open, name, what, onToggle }) {
+  return (
+    <button
+      type="button"
+      className={`tree-toggle${open ? ' is-open' : ''}`}
+      aria-expanded={open}
+      aria-label={`${open ? 'Hide' : 'Show'} ${what} of ${name}`}
+      title={open ? `Hide ${what}` : `Show ${what}`}
+      onClick={onToggle}
+    >
+      <Icons.chevron />
+    </button>
+  );
+}
+
+// Tasks with their subtasks under them, which open and close like projects in All Projects.
+// Everything starts closed. Takes rows from tree() or subtreeRows() in hierarchy.js; with
+// collapsible off (a filtered list), the rows show as given, with no arrows.
+export function TaskTree({ rows, collapsible = true }) {
+  const [openIds, setOpenIds] = useState(() => new Set());
+  const shown = collapsible ? collapsibleRows(rows, openIds) : rows;
+  const toggles = shown.some((row) => row.hasChildren);
+  const toggle = (id) => setOpenIds((ids) => {
+    const next = new Set(ids);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    return next;
+  });
+  return (
+    <ul className="task-list">
+      {shown.map(({ item, depth, hasChildren, open }) => (
+        <li key={item.id} className={`tree-row${depth ? ' is-sub' : ''}`} style={depth ? { '--depth': depth } : undefined}>
+          {hasChildren
+            ? <TreeToggle open={open} name={item.title} what="subtasks" onToggle={() => toggle(item.id)} />
+            : toggles && <span className="tree-toggle-spacer" aria-hidden="true" />}
+          <TaskRow task={item} />
+        </li>
+      ))}
+    </ul>
   );
 }

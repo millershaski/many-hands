@@ -8,8 +8,6 @@ export const TASK_STATUS = { todo: 'To do', doing: 'Doing', done: 'Done' };
 
 export const firstName = (name = '') => name.trim().split(/\s+/)[0];
 
-// Member Workload Indicator: "(1 active task)" or "(3 active tasks)".
-export const workloadLabel = (count) => `(${count} active ${count === 1 ? 'task' : 'tasks'})`;
 
 export function formatWhen(timestamp) {
   const date = timestamp?.toDate?.();

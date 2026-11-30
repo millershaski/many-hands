@@ -2,7 +2,7 @@
 // It acts as the signed-in member, so the Firestore rules still decide in the end. The checks here mirror
 // those rules so the assistant can refuse up front, say why, and offer something the member can do instead.
 // tools.js runs the confirmed actions.
-import { canEditTask } from '../lib/hierarchy.js';
+import { canChangeStatus } from '../lib/hierarchy.js';
 
 export const TASK_STATUS = { todo: 'To do', doing: 'Doing', done: 'Done' };
 export const READ_TOOLS = new Set(['find_tasks']);
@@ -92,7 +92,7 @@ export function planAction(name, rawArgs, ctx) {
         { label: 'Take it first', draft: `Take “${task.title}”` },
       );
     }
-    if (!canEditTask(task, ctx)) {
+    if (!canChangeStatus(task, ctx)) {
       return refuse(
         `Only ${holder}, or whoever set up “${task.title}”, can change it.`,
         commentInstead(task.title, holder.split(' ')[0]),

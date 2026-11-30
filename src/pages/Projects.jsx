@@ -5,7 +5,7 @@ import { useAuth } from '../lib/auth.jsx';
 import { useData } from '../lib/data.jsx';
 import { filterProjects, indentsSubprojects } from '../lib/filter.js';
 import { ancestorsOf, collapsibleRows, tree } from '../lib/hierarchy.js';
-import { ProjectCard } from '../components/cards.jsx';
+import { ProjectCard, TreeToggle } from '../components/cards.jsx';
 import { Avatar, Icons, Logo } from '../components/ui.jsx';
 
 // Every project, active and completed, with subprojects indented under their parents. Projects
@@ -73,19 +73,10 @@ export default function ProjectsPage() {
             </div>
             {shown.length ? (
               shown.map(({ item, depth, hasChildren, open }) => (
-                <div key={item.id} className={`project-row${indent && depth ? ' is-sub' : ''}`} style={indent && depth ? { '--depth': depth } : undefined}>
-                  {hasChildren ? (
-                    <button
-                      type="button"
-                      className={`tree-toggle${open ? ' is-open' : ''}`}
-                      aria-expanded={open}
-                      aria-label={`${open ? 'Hide' : 'Show'} subprojects of ${item.name}`}
-                      title={open ? 'Hide subprojects' : 'Show subprojects'}
-                      onClick={() => toggle(item.id)}
-                    >
-                      <Icons.chevron />
-                    </button>
-                  ) : toggles && <span className="tree-toggle-spacer" aria-hidden="true" />}
+                <div key={item.id} className={`tree-row${indent && depth ? ' is-sub' : ''}`} style={indent && depth ? { '--depth': depth } : undefined}>
+                  {hasChildren
+                    ? <TreeToggle open={open} name={item.name} what="subprojects" onToggle={() => toggle(item.id)} />
+                    : toggles && <span className="tree-toggle-spacer" aria-hidden="true" />}
                   <ProjectCard project={item} selected={item.id === selectedId} />
                 </div>
               ))

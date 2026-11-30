@@ -197,12 +197,25 @@ service cloud.firestore {
         && incoming().assigneeId == null
         && incoming().diff(existing()).affectedKeys().hasOnly(['assigneeId']);
     }
-    // The holder and the overseers can change anything except who made it, when, and its project.
-    // That includes moving it under another task in the same project.
+    // The task's owners (the overseers) can change anything except who made it, when, and its
+    // project. That includes moving it under another task in the same project, and reassigning it.
     function isEdit(taskId) {
-      return (existing().assigneeId == uid() || oversees(existing()))
+      return oversees(existing())
         && validTask() && validParent(taskId)
         && unchanged('projectId') && unchanged('createdBy') && unchanged('createdAt');
+    }
+    // Whoever holds a task can change its status, and nothing else.
+    function isHolderStatus() {
+      return existing().assigneeId == uid()
+        && validTask()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+    }
+    // Whoever holds a task can give it up: unassigned, and back to To do.
+    function isGiveUp() {
+      return existing().assigneeId == uid()
+        && incoming().assigneeId == null
+        && incoming().status == 'todo'
+        && incoming().diff(existing()).affectedKeys().hasOnly(['assigneeId', 'status']);
     }
 
     match /tasks/{taskId} {
@@ -211,7 +224,7 @@ service cloud.firestore {
       allow create: if active() && validTask() && validParent(taskId) && createdNow()
         && incoming().createdBy == uid()
         && projectExists(incoming().projectId);
-      allow update: if active() && (isClaim() || isAdminRelease() || isEdit(taskId));
+      allow update: if active() && (isClaim() || isAdminRelease() || isEdit(taskId) || isHolderStatus() || isGiveUp());
       // Deleting hides every subtask below it, so the holder alone can't. Admins always can.
       allow delete: if active() && (oversees(existing()) || isAdmin());
     }

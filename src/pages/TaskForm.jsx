@@ -17,8 +17,6 @@ import {
   Modal,
   Segmented,
   TASK_STATUS,
-  firstName,
-  workloadLabel,
 } from '../components/ui.jsx';
 
 // mode: 'new' (a task in the project in the address), 'sub' (a subtask of the task in the
@@ -26,7 +24,7 @@ import {
 export default function TaskForm({ mode = 'new' }) {
   const { projectId, taskId } = useParams();
   const { user, isAdmin } = useAuth();
-  const { tasks, taskById, projectById, members, nameOf, activeTaskCount } = useData();
+  const { tasks, taskById, projectById, members } = useData();
   const navigate = useNavigate();
 
   const isEdit = mode === 'edit';
@@ -83,11 +81,7 @@ export default function TaskForm({ mode = 'new' }) {
         <FormHead title="Not yours to edit." />
 
         <div className="form">
-          <LockNote>
-            {task.assigneeId
-              ? `${firstName(nameOf(task.assigneeId))} holds this task, so only they and whoever set it up can edit it.`
-              : 'Take this task first, then you can edit it.'}
-          </LockNote>
+          <LockNote>Only whoever set this task up can edit it.</LockNote>
         </div>
       </Modal>
     );
@@ -309,8 +303,7 @@ export default function TaskForm({ mode = 'new' }) {
                 />
 
                 <span className="assign-name">
-                  {/* Member Workload Indicator */}
-                  {p.name} {workloadLabel(activeTaskCount(p.id))}
+                  {p.name}
 
                   {p.id === user.uid && (
                     <small>You</small>

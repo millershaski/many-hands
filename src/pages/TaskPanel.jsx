@@ -4,10 +4,11 @@ import { useAuth } from '../lib/auth.jsx';
 import { useComments, useData } from '../lib/data.jsx';
 import { useAction } from '../lib/errors.js';
 import { addComment, deleteComment, deleteTask, updateComment, updateTask } from '../lib/api.js';
-import { canDeleteTask, canEditTask, descendantIds } from '../lib/hierarchy.js';
+import { canChangeStatus, canDeleteTask, canEditTask, descendantIds, subtreeRows } from '../lib/hierarchy.js';
 import { projectPath, taskPath } from '../lib/paths.js';
-import { HeldTaskCard, OpenTaskCard, TakeButton } from '../components/cards.jsx';
-import { Avatar, ConfirmRow, DueBadge, ErrorNote, Icons, InlineField, LockNote, Modal, StatusBadge, StatusSelect, firstName, formatWhen } from '../components/ui.jsx';
+import { AssignPicker, TaskTree } from '../components/cards.jsx';
+import { assignChoices, canOpenAssign } from '../lib/task-list.js';
+import { Avatar, ConfirmRow, DueBadge, ErrorNote, Icons, InlineField, Modal, StatusBadge, StatusSelect, formatWhen } from '../components/ui.jsx';
 
 function Comment({ comment }) {
   const { user } = useAuth();
@@ -108,11 +109,12 @@ export default function TaskPanel() {
 
 function Panel({ projectId, taskId }) {
   const { user, isAdmin } = useAuth();
-  const { taskById, projectById, subtasksOf, tasks, nameOf } = useData();
+  const { taskById, projectById, subtasksOf, tasks, members, nameOf } = useData();
   const navigate = useNavigate();
   const [confirming, setConfirming] = useState(false);
   // Edit mode: the lock is opened, and the title and description can be changed in place.
   const [editing, setEditing] = useState(false);
+  const [assigning, setAssigning] = useState(false);
   const { busy, error, run } = useAction();
 
   const task = taskById.get(taskId);
@@ -142,7 +144,6 @@ function Panel({ projectId, taskId }) {
   const below = descendantIds(tasks, task.id).size;
 
   const setStatus = (status) => run(() => updateTask(task.id, { status }));
-  const giveBack = () => run(() => updateTask(task.id, { assigneeId: null, status: 'todo' }));
   const remove = () => run(async () => {
     await deleteTask(task.id);
     close();
@@ -194,22 +195,29 @@ function Panel({ projectId, taskId }) {
             ? <InlineField label="Title" className="field title-field" value={task.title} required maxLength={120} autoFocus onSave={(title) => run(() => updateTask(task.id, { title }))} />
             : <h1>{task.title}</h1>}
           <div className="row-badges">
-            {canEdit && task.assigneeId
+            {canChangeStatus(task, ctx) && task.assigneeId
               ? <StatusSelect value={task.status} onChange={setStatus} disabled={busy} />
               : <StatusBadge status={task.status} />}
             <DueBadge item={task} />
           </div>
           {task.assigneeId ? (
             <div className="assigned-row">
-              <Link to={mine ? '/me' : `/members/${task.assigneeId}`} className="assignee-chip">
-                <Avatar id={task.assigneeId} name={assigneeName} size={36} />
-                Assigned to {mine ? 'you' : assigneeName}
-              </Link>
-              {canEdit && <button type="button" className="textlink" onClick={giveBack} disabled={busy}>Give it back</button>}
+              {/* Opens the assign window when there's anything to choose there (see assignChoices). */}
+              {canOpenAssign(assignChoices(task, ctx, members)) ? (
+                <button type="button" className="assignee-chip" title="Change who this is assigned to" onClick={() => setAssigning(true)}>
+                  <Avatar id={task.assigneeId} name={assigneeName} size={36} />
+                  Assigned to {mine ? 'you' : assigneeName}
+                </button>
+              ) : (
+                <span className="assignee-chip">
+                  <Avatar id={task.assigneeId} name={assigneeName} size={36} />
+                  Assigned to {mine ? 'you' : assigneeName}
+                </span>
+              )}
             </div>
           ) : (
             <div className="take-box">
-              <TakeButton taskId={task.id} />
+              <button type="button" className="pill pill-sm take" onClick={() => setAssigning(true)}>Assign to...</button>
             </div>
           )}
           <div className="desc-card">
@@ -219,26 +227,21 @@ function Panel({ projectId, taskId }) {
               : <p className="preline">{task.description || 'No description yet.'}</p>}
           </div>
           <ErrorNote>{error}</ErrorNote>
-          {!canEdit && task.assigneeId && (
-            <div className="lock-box"><LockNote>{firstName(assigneeName)} holds this task, so only they and whoever set it up can change it.</LockNote></div>
-          )}
-          {!canEdit && !task.assigneeId && (
-            <div className="lock-box"><LockNote>Whoever takes this task can edit it.</LockNote></div>
-          )}
         </section>
         <section aria-labelledby="h-subtasks" className="subtask-list">
           <div className="subtask-list-head">
-            <h2 id="h-subtasks">Subtasks{subtasks.length > 0 && <span className="group-count"> {subtasks.length}</span>}</h2>
+            <h2 id="h-subtasks">Subtasks</h2>
             <Link to="subtasks/new" className="pill pill-icon" aria-label="Add a subtask" title="Add a subtask"><Icons.plus /></Link>
           </div>
           {subtasks.length ? (
-            subtasks.map((t) => (t.assigneeId ? <HeldTaskCard key={t.id} task={t} /> : <OpenTaskCard key={t.id} task={t} />))
+            <TaskTree rows={subtreeRows(tasks, task.id)} />
           ) : (
             <p className="group-empty">Press the + button to add subtasks</p>
           )}
         </section>
         <Comments taskId={task.id} />
       </div>
+      {assigning && <AssignPicker task={task} onClose={() => setAssigning(false)} />}
       <Outlet />
     </Modal>
   );

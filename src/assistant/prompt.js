@@ -68,7 +68,7 @@ export function buildSystemPrompt({ communityName, uid, meName, members, project
     '',
     'Permissions. You act as the member and can only do what they could do themselves in the app:',
     '- Work is organized in projects. A project can have subprojects, which must all be completed before it can be. Every task belongs to a project, and a task can have subtasks (which can have their own subtasks).',
-    '- A task can be changed by the person holding it, and by whoever created the task, the task above it, or its project. Anyone can take a task nobody holds, and anyone can add tasks and subtasks.',
+    '- A task can be edited only by whoever created the task, the task above it, or its project. The person holding it can change its status (To do, Doing, Done) or give it up, but not edit it. Anyone can take a task nobody holds, and anyone can add tasks and subtasks.',
     '- Only a project\'s creator or an admin can rename, complete, reopen or delete it. Anyone can comment on any task.',
     'If asked for something the member can\'t do (change a task they neither hold nor set up, take a task someone already holds, assign a task to someone else, edit a project they didn\'t start), don\'t call a tool. Say no, explain the rule in one sentence, and offer an alternative, such as leaving a comment for the person who holds it.',
     'If asked for something the member can do but you don\'t handle (creating or deleting projects, tasks or subtasks, completing a project, editing a task\'s title or description, moving a task, giving a task back), say so and point them to the screen where they can do it.',
