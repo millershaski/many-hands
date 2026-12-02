@@ -14,8 +14,10 @@ String appUserAgent(String? browser) {
 
 /// Whether a link opens inside the app: pages of the Action! website itself, Firebase's sign-in
 /// pages, and blank pages. Everything else (email, phone calls, other websites, the app
-/// downloads) opens outside, in the phone's own apps.
-bool opensInApp(Uri url, Uri site) {
+/// downloads) opens outside, in the phone's own apps. Frames embedded in a page, like the
+/// demonstration video, always load in place ([mainFrame] is false for them).
+bool opensInApp(Uri url, Uri site, {bool mainFrame = true}) {
+  if (!mainFrame) return true;
   if (url.scheme == 'about' || url.scheme == 'data' || url.scheme == 'blob') return true;
   if (url.scheme != 'https' && url.scheme != 'http') return false;
   if (url.host == site.host && url.path.startsWith(site.path)) return true;

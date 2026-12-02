@@ -10,6 +10,9 @@ void main() {
       expect(opensInApp(Uri.parse('https://millershaski.github.io/many-hands/#/projects/p1'), site), isTrue);
       expect(opensInApp(Uri.parse('https://millershaski.github.io/many-hands/icons/icon-192.png'), site), isTrue);
     });
+    test('videos and other frames embedded in a page', () {
+      expect(opensInApp(Uri.parse('https://www.youtube-nocookie.com/embed/dBLP9SFpZiQ'), site, mainFrame: false), isTrue);
+    });
     test("Firebase's sign-in pages and blank pages", () {
       expect(opensInApp(Uri.parse('https://action-app.firebaseapp.com/__/auth/handler'), site), isTrue);
       expect(opensInApp(Uri.parse('about:blank'), site), isTrue);
@@ -24,6 +27,9 @@ void main() {
     test('other websites, and other projects on the same host', () {
       expect(opensInApp(Uri.parse('https://example.com/'), site), isFalse);
       expect(opensInApp(Uri.parse('https://millershaski.github.io/other-app/'), site), isFalse);
+    });
+    test('a video site opened as a whole page', () {
+      expect(opensInApp(Uri.parse('https://www.youtube.com/watch?v=dBLP9SFpZiQ'), site), isFalse);
     });
     test('the app downloads', () {
       expect(opensInApp(Uri.parse('https://github.com/millershaski/many-hands/releases/latest/download/Action.apk'), site), isFalse);
