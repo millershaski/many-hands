@@ -15,6 +15,25 @@ if [ "$platform" = android ]; then
   if ! grep -q 'android.permission.INTERNET' "$manifest"; then
     sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' "$manifest"
   fi
+
+  # Android's release lint check crashes while analyzing the webview_flutter_android plugin (a bug
+  # in lint, not in this app: "Unexpected failure during lint analysis"), so it's skipped. The
+  # Dart code is checked by flutter test instead.
+  if [ -f android/build.gradle.kts ] && ! grep -q lintVital android/build.gradle.kts; then
+    cat >> android/build.gradle.kts <<'GRADLE'
+
+gradle.taskGraph.whenReady {
+    allTasks.filter { it.name.startsWith("lintVital") }.forEach { it.enabled = false }
+}
+GRADLE
+  elif [ -f android/build.gradle ] && ! grep -q lintVital android/build.gradle; then
+    cat >> android/build.gradle <<'GRADLE'
+
+gradle.taskGraph.whenReady { graph ->
+    graph.allTasks.findAll { it.name.startsWith('lintVital') }.each { it.enabled = false }
+}
+GRADLE
+  fi
 fi
 
 if [ "$platform" = ios ]; then
