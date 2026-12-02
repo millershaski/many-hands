@@ -307,7 +307,7 @@ a.card:focus-visible::before { opacity: 1; }
   width: 100%;
   min-height: 54px;
   padding: 0 var(--space-4);
-  border: 1px solid transparent;
+  border: 1px solid var(--field-border);
   border-radius: var(--radius-md);
   background: var(--fill);
   color: var(--ink);

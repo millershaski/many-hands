@@ -69,6 +69,7 @@
   --card-tint: #f5f5f7;        /* cards on white sections */
   --surface-raised: #ffffff;   /* items inside a tinted card */
   --fill: #f5f5f7;             /* inputs, segmented controls */
+  --field-border: transparent; /* text boxes' edge: none in light mode, where --fill stands out */
   --chrome: rgba(255, 255, 255, 0.72);
   --chrome-scrolled: rgba(255, 255, 255, 0.92);
   --chrome-solid: rgba(255, 255, 255, 0.94);
@@ -161,7 +162,9 @@
   --surface: #2a2a2e;
   --card-tint: #1c1c1e;
   --surface-raised: #2a2a2e;
-  --fill: #2a2a2e;
+  /* A step lighter than the cards (--surface), so text boxes, tabs and buttons on a card still show. */
+  --fill: #36363b;
+  --field-border: rgba(255, 255, 255, 0.14);
   --chrome: rgba(18, 18, 20, 0.72);
   --chrome-scrolled: rgba(18, 18, 20, 0.92);
   --chrome-solid: rgba(18, 18, 20, 0.94);
@@ -190,7 +193,7 @@
   --orphan-bg: #33213f;
   --open-fg: #a5c4f7;
   --open-bg: #1b2b46;
-  --todo-bg: #38383c;
+  --todo-bg: #434348;
   --danger: #ff8a80;
   --danger-bg: #45191a;
   --on-danger: #2b0906;
