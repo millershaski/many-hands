@@ -179,6 +179,7 @@ export default function TaskForm({ mode = 'new' }) {
             type="text"
             required
             maxLength={120}
+            data-autofocus
             placeholder="e.g. Bring 2 folding tables"
             value={title}
             onChange={(e) => setTitle(e.target.value)}

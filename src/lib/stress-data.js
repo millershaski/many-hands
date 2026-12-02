@@ -99,7 +99,7 @@ export function seededRandom(seed) {
 
 const addDays = (now, days) => toISODate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + days));
 
-// A task's status follows its subtasks: Done when they all are, Doing once any has started.
+// A task's status follows its subtasks: Done when they all are, In Progress once any has started.
 export function statusFromSubtasks(statuses) {
   if (statuses.length && statuses.every((s) => s === 'done')) return 'done';
   return statuses.some((s) => s !== 'todo') ? 'doing' : 'todo';

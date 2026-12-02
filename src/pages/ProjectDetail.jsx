@@ -4,6 +4,7 @@ import { useAuth } from '../lib/auth.jsx';
 import { useData } from '../lib/data.jsx';
 import { useAction } from '../lib/errors.js';
 import { formatDue } from '../lib/dates.js';
+import { readSectionOpen, saveSectionOpen } from '../lib/section-choice.js';
 import { completionStats } from '../lib/health.js';
 import { projectSchedule, scheduleSentence } from '../lib/schedule.js';
 import {
@@ -44,6 +45,18 @@ function ScheduleRing({ inTime, total }) {
         <span>of {total} {total === 1 ? 'item' : 'items'} due on time</span>
       </div>
     </div>
+  );
+}
+
+// A section's heading, which collapses or expands the section under it.
+function SectionHeading({ id, title, open, onToggle }) {
+  return (
+    <h2 id={id} className="list-heading">
+      <button type="button" className="section-toggle" aria-expanded={open} title={`${open ? 'Collapse' : 'Expand'} ${title}`} onClick={onToggle}>
+        <Icons.chevron />
+        {title}
+      </button>
+    </h2>
   );
 }
 
@@ -112,6 +125,16 @@ function ProjectPage({ projectId }) {
   const [editing, setEditing] = useState(false);
   const [iconAt, setIconAt] = useState(null);
   const [filter, setFilter] = useState('all');
+  // The dashboard, Subprojects and Tasks can each be collapsed; the choice is remembered (see section-choice.js).
+  const [open, setOpen] = useState(() => ({
+    dashboard: readSectionOpen('dashboard'),
+    subprojects: readSectionOpen('subprojects'),
+    tasks: readSectionOpen('tasks'),
+  }));
+  const toggle = (section) => {
+    saveSectionOpen(section, !open[section]);
+    setOpen({ ...open, [section]: !open[section] });
+  };
   const { busy, error, setError, run } = useAction();
 
   const project = projectById.get(projectId);
@@ -258,41 +281,55 @@ function ProjectPage({ projectId }) {
         <ErrorNote>{error}</ErrorNote>
       </section>
 
-      <section aria-label="Project schedule" className="dark-band">
-        <div className="health-top">
-          <ScheduleRing inTime={schedule.inTime} total={schedule.total} />
-          <div className="dark-copy">
-            <ScheduleBadge status={schedule.status} label={schedule.label} />
-            <p className="dark-sentence words">
-              {scheduleSentence(schedule, formatDue).split(' ').map((word, i) => (
-                <span key={i} className="word" style={{ '--i': i }}>{word} </span>
-              ))}
-            </p>
+      {/* Collapsed, it's one bar with the schedule and the percentage; pressing it opens it again. */}
+      {open.dashboard ? (
+        <section aria-label="Project schedule" className="dark-band">
+          <button type="button" className="dash-toggle" aria-expanded="true" aria-label="Collapse dashboard" title="Collapse dashboard" onClick={() => toggle('dashboard')}>
+            <Icons.chevron />
+          </button>
+          <div className="health-top">
+            <ScheduleRing inTime={schedule.inTime} total={schedule.total} />
+            <div className="dark-copy">
+              <ScheduleBadge status={schedule.status} label={schedule.label} />
+              <p className="dark-sentence words">
+                {scheduleSentence(schedule, formatDue).split(' ').map((word, i) => (
+                  <span key={i} className="word" style={{ '--i': i }}>{word} </span>
+                ))}
+              </p>
+            </div>
           </div>
-        </div>
-        <div className="tiles">
-          <div className="tile tile-unfinished"><Icons.clipboard /><span className="tile-n">{stats.unfinished}</span><span>Items Unfinished</span></div>
-          <div className="tile tile-finished"><Icons.checkCircle /><span className="tile-n">{stats.finished}</span><span>Items Finished</span></div>
-          <div className="tile tile-total"><Icons.layers /><span className="tile-n">{stats.total}</span><span>Total Items</span></div>
-        </div>
-        <div className="percent-row">
-          <span>Percentage complete</span>
-          <span className="percent-n">{stats.percent}%</span>
-        </div>
-      </section>
+          <div className="tiles">
+            <div className="tile tile-unfinished"><Icons.clipboard /><span className="tile-n">{stats.unfinished}</span><span>Items Unfinished</span></div>
+            <div className="tile tile-finished"><Icons.checkCircle /><span className="tile-n">{stats.finished}</span><span>Items Finished</span></div>
+            <div className="tile tile-total"><Icons.layers /><span className="tile-n">{stats.total}</span><span>Total Items</span></div>
+          </div>
+          <div className="percent-row">
+            <span>Percentage complete</span>
+            <span className="percent-n">{stats.percent}%</span>
+          </div>
+        </section>
+      ) : (
+        <section aria-label="Project schedule" className="dark-band is-collapsed">
+          <button type="button" className="dash-summary" aria-expanded="false" title="Expand dashboard" onClick={() => toggle('dashboard')}>
+            <ScheduleBadge status={schedule.status} label={schedule.label} />
+            <span className="dash-percent">{stats.percent}% complete</span>
+            <Icons.chevron className="dash-chevron" />
+          </button>
+        </section>
+      )}
 
       {/* A completed project can't get new subprojects, so with none it has no section. */}
       {(subprojects.length > 0 || canAddSubproject(project)) && (
         <section aria-labelledby="h-subprojects" className="detail-section">
           <div className="list-head">
             <div className="list-title">
-              <h2 id="h-subprojects" className="list-heading">Subprojects</h2>
+              <SectionHeading id="h-subprojects" title="Subprojects" open={open.subprojects} onToggle={() => toggle('subprojects')} />
               {canAddSubproject(project) && (
                 <Link to={`${projectPath(project.id)}/subprojects/new`} className="pill pill-icon pill-icon-sm" aria-label="Add a subproject" title="Add a subproject"><Icons.plus /></Link>
               )}
             </div>
           </div>
-          {subprojects.length > 0 && (
+          {open.subprojects && subprojects.length > 0 && (
             <div className="project-list">
               {subprojects.map((p) => <SubprojectCard key={p.id} project={p} />)}
             </div>
@@ -303,16 +340,18 @@ function ProjectPage({ projectId }) {
       <section aria-labelledby="h-project-tasks" className="detail-section">
         <div className="list-head">
           <div className="list-title">
-            <h2 id="h-project-tasks" className="list-heading">Tasks</h2>
+            <SectionHeading id="h-project-tasks" title="Tasks" open={open.tasks} onToggle={() => toggle('tasks')} />
             <Link to={`${projectPath(project.id)}/tasks/new`} className="pill pill-icon pill-icon-sm" aria-label="Add a task" title="Add a task"><Icons.plus /></Link>
           </div>
-          <div className="tabs" role="group" aria-label="Show">
-            {Object.entries(TASK_FILTERS).map(([key, text]) => (
-              <button key={key} type="button" className={`tab${filter === key ? ' is-on' : ''}`} aria-pressed={filter === key} onClick={() => setFilter(key)}>{text}</button>
-            ))}
-          </div>
+          {open.tasks && (
+            <div className="tabs" role="group" aria-label="Show">
+              {Object.entries(TASK_FILTERS).map(([key, text]) => (
+                <button key={key} type="button" className={`tab${filter === key ? ' is-on' : ''}`} aria-pressed={filter === key} onClick={() => setFilter(key)}>{text}</button>
+              ))}
+            </div>
+          )}
         </div>
-        {taskRows.length ? (
+        {open.tasks && (taskRows.length ? (
           // In the All tab, subtasks fold under their task; the To do and Done tabs are flat.
           <TaskTree key={filter} rows={taskRows} collapsible={filter === 'all'} />
         ) : (
@@ -320,7 +359,7 @@ function ProjectPage({ projectId }) {
             {emptyTaskText(filter)}
             {filter === 'all' && <> <Link to={`${projectPath(project.id)}/tasks/new`}>Add the first one</Link>.</>}
           </p>
-        )}
+        ))}
       </section>
 
       {iconAt && canManage && <IconPicker project={project} at={iconAt} onClose={() => setIconAt(null)} />}

@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/auth.jsx';
 import { useData, useOnline } from '../lib/data.jsx';
-import { navLinks } from '../lib/nav.js';
+import { START_PATH, navLinks } from '../lib/nav.js';
 import { pageOf, projectPath } from '../lib/paths.js';
 import AssistantMount from '../assistant/index.jsx';
 import { Avatar, Icons, Loading, Logo } from './ui.jsx';
@@ -32,7 +32,7 @@ export default function Layout() {
   return (
     <div className="shell">
       <aside className="sidebar">
-        <NavLink to="/" className="brand">
+        <NavLink to={START_PATH} className="brand">
           <Logo size={30} />
           Action!
         </NavLink>

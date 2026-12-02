@@ -1,4 +1,5 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { START_PATH } from './lib/nav.js';
 import { isConfigured } from './firebase.js';
 import { AuthProvider, useAuth } from './lib/auth.jsx';
 import { DataProvider } from './lib/data.jsx';
@@ -6,7 +7,6 @@ import { ThemeProvider } from './lib/theme.jsx';
 import Layout from './components/Layout.jsx';
 import { Loading, Logo } from './components/ui.jsx';
 import AuthPage, { FinishProfile } from './pages/Auth.jsx';
-import Home from './pages/Home.jsx';
 import ProjectsPage from './pages/Projects.jsx';
 import ProjectDetail from './pages/ProjectDetail.jsx';
 import ProjectForm from './pages/ProjectForm.jsx';
@@ -36,7 +36,8 @@ function Gate() {
       <HashRouter>
         <Routes>
           <Route element={<Layout />}>
-            <Route index element={<Home />} />
+            {/* The home page (pages/Home.jsx) is set aside until it's redesigned. */}
+            <Route index element={<Navigate to={START_PATH} replace />} />
             <Route path="projects" element={<ProjectsPage />}>
               <Route path="new" element={<ProjectForm />} />
               <Route path=":projectId" element={<ProjectDetail />}>
@@ -60,7 +61,7 @@ function Gate() {
               <Route path="edit" element={<EditProfile />} />
             </Route>
             {isAdmin && <Route path="admin" element={<Admin />} />}
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<Navigate to={START_PATH} replace />} />
           </Route>
         </Routes>
       </HashRouter>

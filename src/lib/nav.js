@@ -3,8 +3,11 @@
 // the home page is redesigned. Members, Messages and Chat are left out: their pages still exist
 // and are reached from links elsewhere (member profiles from project creators and task assignees).
 // On wide screens, the side pane also lists up to 20 of your projects, under Quick Access (see side-pane.js).
+// Where the app starts, after logging in or from the logo: your account page, for now.
+export const START_PATH = '/me';
+
 const LINKS = [
-  { to: '/me', label: 'Home' },
+  { to: START_PATH, label: 'Home' },
   { to: '/projects', label: 'Projects' },
   { to: '/calendar', label: 'Calendar' },
 ];

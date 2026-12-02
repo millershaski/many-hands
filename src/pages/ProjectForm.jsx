@@ -92,7 +92,7 @@ export default function ProjectForm({ mode = 'new' }) {
       )}
       <form className="form" aria-label={title} onSubmit={submit}>
         <label className="lbl">Name
-          <input className="field" type="text" required maxLength={80} placeholder="e.g. Spring Coat Drive" value={name} onChange={(e) => setName(e.target.value)} />
+          <input className="field" type="text" required maxLength={80} data-autofocus placeholder="e.g. Spring Coat Drive" value={name} onChange={(e) => setName(e.target.value)} />
         </label>
         <label className="lbl">Description
           <textarea className="field" rows={4} maxLength={2000} placeholder="What's this about? Where?" value={description} onChange={(e) => setDescription(e.target.value)} />

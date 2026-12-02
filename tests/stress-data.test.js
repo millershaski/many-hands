@@ -63,7 +63,7 @@ test('names, titles and descriptions fit the database limits', () => {
   }
   for (const name of STRESS_PEOPLE) assert.ok(name.length >= 1 && name.length <= 80);
 });
-test('statuses are To do, Doing or Done, and due dates are days', () => {
+test('statuses are To do, In Progress or Done, and due dates are days', () => {
   for (const t of [...data.tasks, ...data.subtasks]) {
     assert.ok(['todo', 'doing', 'done'].includes(t.status), t.title);
     assert.match(t.dueDate, ISO);
@@ -88,7 +88,7 @@ test('every task is due before its project, and its subtasks are due by the task
 });
 
 // ---- the pieces ----
-test('a task is Done when all its subtasks are, Doing once any has started, else To do', () => {
+test('a task is Done when all its subtasks are, In Progress once any has started, else To do', () => {
   assert.equal(statusFromSubtasks(['done', 'done']), 'done');
   assert.equal(statusFromSubtasks(['done', 'todo']), 'doing');
   assert.equal(statusFromSubtasks(['todo', 'doing']), 'doing');

@@ -25,7 +25,7 @@ export function emptyTaskText(filter = 'all') {
 export const canCheckOff = (task, ctx) => canChangeStatus(task, ctx);
 export const statusWhenChecked = (checked) => (checked ? 'done' : 'todo');
 
-// The status window (To do, Doing, Done), opened from a task's status for the same people as the
+// The status window (To do, In Progress, Done), opened from a task's status for the same people as the
 // checkbox. labels is TASK_STATUS; the task's own status is marked current.
 export const statusChoices = (task, labels) => Object.entries(labels).map(([status, label]) => ({ status, label, current: task.status === status }));
 
