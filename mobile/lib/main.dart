@@ -67,7 +67,7 @@ class _SitePageState extends State<SitePage> {
           },
           onNavigationRequest: (request) {
             final url = Uri.parse(request.url);
-            if (opensInApp(url, _site)) return NavigationDecision.navigate;
+            if (opensInApp(url, _site, mainFrame: request.isMainFrame)) return NavigationDecision.navigate;
             launchUrl(url, mode: LaunchMode.externalApplication);
             return NavigationDecision.prevent;
           },
