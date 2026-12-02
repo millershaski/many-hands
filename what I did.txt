@@ -1,20 +1,28 @@
 [What I Did]
 
-	- Cleaned up the task UI.
 	- Removed phone number requirement from account sign-up
 	- Added a password confirmation to the account sign-up.
 	- Added an email confirmation box to signup.
 	- The app now defaults to light mode and dark mode is an experimental opt-in under account settings.
-	- Removed the following from the "side pane": Members, Messages, Chat, and Me.
-	- Cleaned up the home screen (home improvements).
+	- Removed the following from the "side pane": Members, Messages, Chat, and M	
+	- Cleaned up the task UI.e.	
 	- Changed the concept of "Issue" and "Task" to "Task" and "Subtask".
 	- Added "Projects", which are collections of tasks.
 	- Projects can be added to other projects as "sub projects".
 	- Subtasks and subprojects are now collapsible and expandable.
+	- Dashboard metric changes, and it's now collapsible.
+	- Text autofocuses to the name field (when creating new records)
+	
+	
+	- Cleaned up the home screen (home improvements).
 	- Modal window improvements.
+	- Upon creating a task or project, that task or project is no longer automatically opened.
+	- AI search
+	- Speech to text on all fields
+	- 
 	
 	
 [Untested]
 	
 	
-	
+	https://youtu.be/dBLP9SFpZiQ
