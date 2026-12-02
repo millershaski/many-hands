@@ -631,7 +631,22 @@ span.assignee-chip:hover { background: var(--card-tint); }
 .pill.pill-outline, .pill.pill-outline:hover { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--separator-strong); }
 
 /* The health card stays dark in both themes. */
-.dark-band { display: flex; flex-direction: column; gap: var(--space-4); margin: 0 var(--gutter); padding: var(--space-5); border-radius: var(--radius-card); background: linear-gradient(160deg, var(--health-from), var(--health-to)); color: var(--on-header); }
+.dark-band { position: relative; display: flex; flex-direction: column; gap: var(--space-4); margin: 0 var(--gutter); padding: var(--space-5); border-radius: var(--radius-card); background: linear-gradient(160deg, var(--health-from), var(--health-to)); color: var(--on-header); }
+/* Collapsing the dashboard: an arrow in its corner, and a slim bar when it's collapsed. */
+.dash-toggle { position: absolute; top: var(--space-3); right: var(--space-3); display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--on-header-2); }
+.dash-toggle:hover { background: var(--health-tile); color: var(--on-header); }
+.dash-toggle svg { transform: rotate(-90deg); }
+.dark-band:not(.is-collapsed) .health-top { padding-right: var(--space-7); }
+.dark-band.is-collapsed { padding: var(--space-2) var(--space-4); }
+.dash-summary { display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: var(--tap); padding: 0; border: 0; background: transparent; color: var(--on-header); font-family: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+.dash-percent { margin-left: auto; font-weight: 600; }
+.dash-chevron { flex-shrink: 0; color: var(--on-header-2); transform: rotate(90deg); }
+.dash-summary:hover .dash-chevron { color: var(--on-header); }
+/* The Subprojects and Tasks headings collapse their sections. */
+.section-toggle { display: inline-flex; align-items: center; gap: var(--space-1); margin-left: calc(var(--space-1) * -1); padding: 0; border: 0; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; }
+.section-toggle svg { flex-shrink: 0; color: var(--ink-2); transition: transform var(--dur-ui) var(--ease); }
+.section-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+.section-toggle:hover svg { color: var(--ink); }
 .health-top { display: flex; align-items: center; gap: var(--space-5); }
 .ring { position: relative; width: 132px; height: 132px; flex-shrink: 0; }
 .ring-dot { fill: var(--ring-fill); }
@@ -757,6 +772,7 @@ span.assignee-chip:hover { background: var(--card-tint); }
   .hero.hero-project { padding: 0; }
   .hero-project .display-sm { font-size: 44px; }
   .dark-band { margin: 0; padding: var(--space-6) var(--space-7); }
+  .dark-band.is-collapsed { padding: var(--space-2) var(--space-5); }
   .ring { width: 168px; height: 168px; }
   .ring-text { font-size: 13px; }
   .ring-number { font-size: 48px; }
