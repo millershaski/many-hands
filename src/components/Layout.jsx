@@ -1,8 +1,9 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/auth.jsx';
 import { useData, useOnline } from '../lib/data.jsx';
 import { START_PATH, navLinks, phoneLinks } from '../lib/nav.js';
+import { onNotice } from '../lib/notices.js';
 import { pageOf, projectPath } from '../lib/paths.js';
 import AssistantMount from '../assistant/index.jsx';
 import { Avatar, Icons, Loading, Logo } from './ui.jsx';
@@ -14,6 +15,25 @@ const ICONS = {
   '/search': (p) => <Icons.search width="24" height="24" {...p} />,
   '/admin': Icons.admin,
 };
+
+// The latest app-wide notice (see notices.js), at the bottom of the screen until it's dismissed
+// or a few seconds pass.
+function Notice() {
+  const [message, setMessage] = useState('');
+  useEffect(() => onNotice(setMessage), []);
+  useEffect(() => {
+    if (!message) return undefined;
+    const timer = setTimeout(() => setMessage(''), 8000);
+    return () => clearTimeout(timer);
+  }, [message]);
+  if (!message) return null;
+  return (
+    <div role="alert" className="notice">
+      <span>{message}</span>
+      <button type="button" className="notice-close" aria-label="Dismiss" title="Dismiss" onClick={() => setMessage('')}>×</button>
+    </div>
+  );
+}
 
 // One <nav>: a bottom bar under 900px, a left sidebar from 900px up.
 export default function Layout() {
@@ -74,6 +94,7 @@ export default function Layout() {
         {loading ? <Loading /> : <Outlet />}
       </main>
       {!loading && <AssistantMount />}
+      <Notice />
     </div>
   );
 }

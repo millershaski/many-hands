@@ -2,11 +2,12 @@ import { useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../lib/auth.jsx';
 import { useData } from '../lib/data.jsx';
-import { useAction } from '../lib/errors.js';
-import { createProject, updateProject } from '../lib/api.js';
+import { friendlyError, useAction } from '../lib/errors.js';
+import { addProject, updateProject } from '../lib/api.js';
+import { notify } from '../lib/notices.js';
 import { hasUnsavedChanges } from '../lib/forms.js';
 import { canAddSubproject, canManageProject } from '../lib/hierarchy.js';
-import { projectPath } from '../lib/paths.js';
+import { projectFormReturnPath } from '../lib/paths.js';
 import { ConfirmRow, ErrorNote, FormHead, LockNote, Modal, firstName } from '../components/ui.jsx';
 
 // mode: 'new' (a top-level project), 'sub' (a subproject of the project in the address), or 'edit'.
@@ -28,8 +29,8 @@ export default function ProjectForm({ mode = 'new' }) {
   const [discarding, setDiscarding] = useState(false);
   const dirty = hasUnsavedChanges(initial, { name, description, dueDate });
 
-  const close = () => navigate(projectId ? projectPath(projectId) : '/projects');
-  // Cancel, Esc and a backdrop click all come through here. A successful save navigates directly.
+  const close = () => navigate(projectFormReturnPath(projectId));
+  // Cancel, Esc and a backdrop click all come through here. A successful save closes directly.
   const requestClose = () => (dirty ? setDiscarding(true) : close());
 
   const title = isEdit ? 'Edit project' : parent ? 'New subproject' : 'New project';
@@ -65,8 +66,11 @@ export default function ProjectForm({ mode = 'new' }) {
         await updateProject(project.id, values);
         close();
       } else {
-        const id = await createProject(user.uid, { ...values, parentId: parent?.id });
-        navigate(projectPath(id));
+        // It shows straight away, so the form closes without waiting for the server (see TaskForm).
+        const { saved } = addProject(user.uid, { ...values, parentId: parent?.id });
+        saved.catch((e) => notify(`“${values.name}” couldn't be created. ${friendlyError(e)}`));
+        // The new project doesn't open: back to where the form was opened from.
+        close();
       }
     });
   };

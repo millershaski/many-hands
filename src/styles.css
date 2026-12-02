@@ -202,6 +202,10 @@ button:disabled { cursor: default; opacity: 0.6; }
   font-size: 15px;
 }
 .offline-pill svg { flex-shrink: 0; }
+/* App-wide notices (Notice in Layout.jsx), above the phone bar. */
+.notice { position: fixed; left: 50%; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + var(--space-3)); z-index: 60; display: flex; align-items: center; gap: var(--space-3); width: max-content; max-width: calc(100vw - 32px); padding: var(--space-3) var(--space-3) var(--space-3) var(--space-5); border-radius: var(--radius-md); background: var(--danger); color: var(--on-danger); box-shadow: var(--shadow-lg); font-size: 15px; transform: translateX(-50%); }
+.notice-close { flex-shrink: 0; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; font-size: 20px; line-height: 1; }
+.notice-close:hover { background: rgba(255, 255, 255, 0.18); }
 
 /* ---- Heroes and sections ---- */
 .hero { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); padding: var(--space-14) var(--space-6) var(--section); text-align: center; }

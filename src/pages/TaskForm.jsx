@@ -3,11 +3,12 @@ import { useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../lib/auth.jsx';
 import { useData } from '../lib/data.jsx';
-import { useAction } from '../lib/errors.js';
-import { createTask, updateTask } from '../lib/api.js';
+import { friendlyError, useAction } from '../lib/errors.js';
+import { addTask, updateTask } from '../lib/api.js';
+import { notify } from '../lib/notices.js';
 import { hasUnsavedChanges } from '../lib/forms.js';
 import { canEditTask, moveTargets } from '../lib/hierarchy.js';
-import { projectPath, taskPath } from '../lib/paths.js';
+import { taskFormReturnPath } from '../lib/paths.js';
 import {
   Avatar,
   ConfirmRow,
@@ -59,8 +60,8 @@ export default function TaskForm({ mode = 'new' }) {
   const [discarding, setDiscarding] = useState(false);
   const dirty = hasUnsavedChanges(initial, current);
 
-  // Back to where the form was opened from.
-  const close = () => navigate(task ? taskPath(task) : above ? taskPath(above) : projectPath(projectId));
+  // Back to where the form was opened from, whether it's cancelled or saved.
+  const close = () => navigate(taskFormReturnPath({ task, above, projectId }));
 
   // Warn users before discarding unsaved changes.
   const requestClose = () =>
@@ -132,12 +133,16 @@ export default function TaskForm({ mode = 'new' }) {
         // Return to the task details after saving.
         close();
       } else {
-        const id = await createTask(user.uid, {
+        // It shows straight away, so the form closes without waiting for the server. If the
+        // server turns it down, it disappears again and a notice says so.
+        const { saved } = addTask(user.uid, {
           ...values,
           projectId,
         });
+        saved.catch((e) => notify(`“${values.title}” couldn't be created. ${friendlyError(e)}`));
 
-        navigate(taskPath({ id, projectId }));
+        // The new task doesn't open: back to where the form was opened from.
+        close();
       }
     });
   };

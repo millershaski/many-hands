@@ -23,7 +23,7 @@ import {
   visibleProjects,
   visibleTasks,
 } from '../src/lib/hierarchy.js';
-import { pageOf, projectPath, taskPath } from '../src/lib/paths.js';
+import { pageOf, projectFormReturnPath, projectPath, taskFormReturnPath, taskPath } from '../src/lib/paths.js';
 
 const project = (id, extra = {}) => ({ id, name: id, parentId: null, status: 'active', createdBy: 'owner', ...extra });
 const task = (id, extra = {}) => ({ id, projectId: 'p1', parentId: null, title: id, status: 'todo', assigneeId: null, createdBy: 'maker', ...extra });
@@ -263,6 +263,19 @@ test('the creators and admins can delete a task, but its holder alone cannot', (
 test('projects and tasks open at their own addresses', () => {
   assert.equal(projectPath('p1'), '/projects/p1');
   assert.equal(taskPath({ id: 'sub', projectId: 'p1', parentId: 'parent' }), '/projects/p1/tasks/sub');
+});
+test('a new task does not open: its form goes back to the project it was opened from', () => {
+  assert.equal(taskFormReturnPath({ task: null, above: null, projectId: 'p1' }), '/projects/p1');
+});
+test('a new subtask does not open: its form goes back to the task it is under', () => {
+  assert.equal(taskFormReturnPath({ task: null, above: { id: 'parent', projectId: 'p1' }, projectId: 'p1' }), '/projects/p1/tasks/parent');
+});
+test('editing a task goes back to the task', () => {
+  assert.equal(taskFormReturnPath({ task: { id: 't1', projectId: 'p1' }, above: null, projectId: 'p1' }), '/projects/p1/tasks/t1');
+});
+test('a new project does not open: its form goes back to the projects list, or to the parent for a subproject', () => {
+  assert.equal(projectFormReturnPath(undefined), '/projects');
+  assert.equal(projectFormReturnPath('parent'), '/projects/parent');
 });
 test('dialogs over a page count as that page', () => {
   assert.equal(pageOf('/projects/p1/tasks/t1'), '/projects/p1');
