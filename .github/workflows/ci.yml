@@ -40,5 +40,6 @@ jobs:
           VITE_BASE: /${{ github.event.repository.name }}/
           VITE_ENABLE_ASSISTANT: ${{ vars.VITE_ENABLE_ASSISTANT || 'false' }}
           VITE_CHAT_ENDPOINT: https://many-hands-chat.jmielk92.workers.dev
+          VITE_APP_DOWNLOADS: https://github.com/${{ github.repository }}/releases/latest/download
       # Catch broken Firestore rules before they reach main and fail the rules deploy.
       - run: npm run test:rules

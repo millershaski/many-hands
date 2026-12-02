@@ -107,6 +107,19 @@ To remove an admin, delete their document from `admins`.
 
 **What kicking does:** it adds the person to `bans`, deletes their profile, and puts their tasks back to Unclaimed. Their login still exists, but the rules refuse everything they try and the app tells them they've been removed. An admin can undo this from **Admin > Removed > Let back in**, which puts their profile back as it was. Their old tasks stay Unclaimed. To delete the login itself, use **Authentication > Users** in the console.
 
+## Android and iOS apps
+
+`mobile/` is a Flutter app that shows the website full screen, with the Action! name and icon. Its own links stay inside the app; email, phone and other websites open in the phone's apps.
+
+The **Mobile apps** workflow ([`.github/workflows/mobile.yml`](.github/workflows/mobile.yml)) builds `Action.apk` and `Action.ipa` and publishes them to a new GitHub Release. It runs whenever `mobile/` changes on `main`, and by hand from **Actions > Mobile apps > Run workflow**. Run it once after setting up the repo: until a release exists, the website's **Android** and **iOS** buttons (on the log-in page and the account page) lead nowhere.
+
+- The app shows `https://<owner>.github.io/<repo-name>/`. To change that, add a repository variable `SITE_URL`.
+- **Android:** download `Action.apk` on the phone and open it, allowing installs from the browser if asked.
+- **iOS:** the `.ipa` isn't signed (that needs a paid Apple Developer account), so it can only be installed with a sideloading tool such as AltStore or Sideloadly.
+- Since the app shows the live website, website changes reach the apps without rebuilding them.
+
+To build locally, install Flutter, then from `mobile/` run `bash tool/prepare.sh android` (it makes the Android project folder, which isn't kept in git), `flutter test`, and `flutter build apk`.
+
 ## Run the tests
 
 The rules tests need Java 21 or newer for the Firebase emulator. The first run downloads the emulator.

@@ -30,9 +30,11 @@ export async function updateMember(uid, patch) {
 }
 
 // A new project, or a subproject when parentId is set. Projects always start out active.
-export async function createProject(uid, { name, description, parentId, dueDate }) {
+// It shows in the app straight away; saved settles once the server has it (or turns it down).
+export function addProject(uid, { name, description, parentId, dueDate }) {
   requireOnline();
-  const ref = await addDoc(collection(db, 'projects'), {
+  const ref = doc(collection(db, 'projects'));
+  const saved = setDoc(ref, {
     name,
     description,
     parentId: parentId || null,
@@ -41,7 +43,14 @@ export async function createProject(uid, { name, description, parentId, dueDate 
     createdBy: uid,
     createdAt: serverTimestamp(),
   });
-  return ref.id;
+  return { id: ref.id, saved };
+}
+
+// The same, waiting until the server has it.
+export async function createProject(uid, fields) {
+  const { id, saved } = addProject(uid, fields);
+  await saved;
+  return id;
 }
 
 export async function updateProject(id, patch) {
@@ -62,9 +71,11 @@ export async function deleteProject(id) {
 }
 
 // A task, or a subtask when parentId is set (the task it sits under, in the same project).
-export async function createTask(uid, { projectId, parentId, title, description, status, assigneeId, dueDate }) {
+// It shows in the app straight away; saved settles once the server has it (or turns it down).
+export function addTask(uid, { projectId, parentId, title, description, status, assigneeId, dueDate }) {
   requireOnline();
-  const ref = await addDoc(collection(db, 'tasks'), {
+  const ref = doc(collection(db, 'tasks'));
+  const saved = setDoc(ref, {
     projectId,
     parentId: parentId || null,
     title,
@@ -75,7 +86,14 @@ export async function createTask(uid, { projectId, parentId, title, description,
     createdBy: uid,
     createdAt: serverTimestamp(),
   });
-  return ref.id;
+  return { id: ref.id, saved };
+}
+
+// The same, waiting until the server has it.
+export async function createTask(uid, fields) {
+  const { id, saved } = addTask(uid, fields);
+  await saved;
+  return id;
 }
 
 export async function updateTask(id, patch) {

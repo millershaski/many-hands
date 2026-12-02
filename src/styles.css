@@ -202,6 +202,10 @@ button:disabled { cursor: default; opacity: 0.6; }
   font-size: 15px;
 }
 .offline-pill svg { flex-shrink: 0; }
+/* App-wide notices (Notice in Layout.jsx), above the phone bar. */
+.notice { position: fixed; left: 50%; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + var(--space-3)); z-index: 60; display: flex; align-items: center; gap: var(--space-3); width: max-content; max-width: calc(100vw - 32px); padding: var(--space-3) var(--space-3) var(--space-3) var(--space-5); border-radius: var(--radius-md); background: var(--danger); color: var(--on-danger); box-shadow: var(--shadow-lg); font-size: 15px; transform: translateX(-50%); }
+.notice-close { flex-shrink: 0; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; font-size: 20px; line-height: 1; }
+.notice-close:hover { background: rgba(255, 255, 255, 0.18); }
 
 /* ---- Heroes and sections ---- */
 .hero { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); padding: var(--space-14) var(--space-6) var(--section); text-align: center; }
@@ -604,6 +608,8 @@ span.assignee-chip:hover { background: var(--card-tint); }
 /* The search page (pages/Search.jsx): the box and its button, and the filters it searched for. */
 .search-form { display: flex; align-items: center; gap: var(--space-3); width: 100%; max-width: 640px; margin: var(--space-4) auto 0; text-align: left; }
 .search-filters { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+/* "Android" and "iOS" (components/AppDownloads.jsx), on the log-in page and the account page. */
+.app-downloads { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); margin-top: var(--space-5); }
 .list-title { display: flex; align-items: center; gap: var(--space-3); }
 .list-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); }
 

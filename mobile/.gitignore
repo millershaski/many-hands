@@ -1,0 +1,12 @@
+# The Android and iOS project folders are made fresh by each build (tool/prepare.sh), so they
+# aren't kept here.
+/android/
+/ios/
+/build/
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.metadata
+pubspec.lock
+*.iml
+.idea/
