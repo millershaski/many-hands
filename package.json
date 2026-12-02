@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test tests/health.test.js tests/dates.test.js tests/filter.test.js tests/phone.test.js tests/forms.test.js tests/chat-contract.test.js tests/signup.test.js tests/members.test.js tests/theme.test.js tests/nav.test.js tests/my-tasks.test.js tests/hierarchy.test.js tests/side-pane.test.js tests/calendar.test.js tests/assistant.test.js tests/task-list.test.js tests/schedule.test.js tests/stress-data.test.js tests/popover.test.js tests/section-choice.test.js tests/dictation.test.js tests/ai-search.test.js tests/notices.test.js",
+    "test": "node --test tests/health.test.js tests/dates.test.js tests/filter.test.js tests/phone.test.js tests/forms.test.js tests/chat-contract.test.js tests/signup.test.js tests/members.test.js tests/theme.test.js tests/nav.test.js tests/my-tasks.test.js tests/hierarchy.test.js tests/side-pane.test.js tests/calendar.test.js tests/assistant.test.js tests/task-list.test.js tests/schedule.test.js tests/stress-data.test.js tests/popover.test.js tests/section-choice.test.js tests/dictation.test.js tests/ai-search.test.js tests/notices.test.js tests/app-downloads.test.js",
     "test:rules": "firebase emulators:exec --only firestore --project demo-many-hands \"node --test tests/firestore.rules.test.js\"",
     "emulators": "firebase emulators:start --only auth,firestore --project demo-many-hands",
     "dev:emulator": "vite --mode emulator"

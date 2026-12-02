@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import AppDownloads from '../components/AppDownloads.jsx';
 import { COMMUNITY_NAME } from '../firebase.config.js';
 import { useAuth } from '../lib/auth.jsx';
 import { useAction } from '../lib/errors.js';
@@ -125,6 +126,7 @@ export default function AuthPage() {
             <p className="hint center-text">Others will be able to see your name and email.</p>
           )}
         </form>
+        <AppDownloads />
       </div>
     </div>
   );

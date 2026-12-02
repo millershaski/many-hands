@@ -1,4 +1,5 @@
 import { Link, Outlet } from 'react-router-dom';
+import AppDownloads from '../components/AppDownloads.jsx';
 import { COMMUNITY_NAME } from '../firebase.config.js';
 import { useAuth } from '../lib/auth.jsx';
 import { useData } from '../lib/data.jsx';
@@ -26,6 +27,7 @@ export default function Me() {
         <div className="hero-actions">
           <Link to="/me/edit" className="pill">Edit profile</Link>
         </div>
+        <AppDownloads />
       </section>
       <section className="band band-tight" aria-label="My details">
         <div className="band-inner narrow stack-md">

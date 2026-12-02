@@ -1,0 +1,31 @@
+name: action_app
+description: Action! for Android and iOS. Shows the Action! website in an app.
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.5.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  url_launcher: ^6.3.1
+  webview_flutter: ^4.10.0
+
+dev_dependencies:
+  flutter_launcher_icons: ^0.14.3
+  flutter_lints: ^5.0.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+
+# The app icon: the website's exclamation mark (run `dart run flutter_launcher_icons`).
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/icon.png
+  remove_alpha_ios: true
+  adaptive_icon_background: "#1F5E4E"
+  adaptive_icon_foreground: assets/icon-foreground.png
