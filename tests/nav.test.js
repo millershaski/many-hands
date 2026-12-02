@@ -1,18 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { START_PATH, navLinks } from '../src/lib/nav.js';
+import { START_PATH, navLinks, phoneLinks } from '../src/lib/nav.js';
 
 const paths = (links) => links.map((link) => link.to);
 
-test('the menu shows Home, Projects and Calendar, in that order', () => {
+test('the side pane shows Home, Projects, Calendar and Search, in that order', () => {
   assert.deepEqual(navLinks(false).map(({ to, label }) => [to, label]), [
     ['/me', 'Home'],
     ['/projects', 'Projects'],
     ['/calendar', 'Calendar'],
+    ['/search', 'Search'],
   ]);
 });
-test('admins also get Admin, at the end', () => {
-  assert.deepEqual(paths(navLinks(true)), ['/me', '/projects', '/calendar', '/admin']);
+test('on phones, Search takes the place of Calendar', () => {
+  assert.deepEqual(paths(phoneLinks(navLinks(false))), ['/me', '/projects', '/search']);
+});
+test('admins also get Admin, at the end, on phones too', () => {
+  assert.deepEqual(paths(navLinks(true)), ['/me', '/projects', '/calendar', '/search', '/admin']);
+  assert.deepEqual(paths(phoneLinks(navLinks(true))), ['/me', '/projects', '/search', '/admin']);
 });
 test('Issues, Members, Messages and Chat are not in the menu, for anyone', () => {
   for (const isAdmin of [false, true]) {
