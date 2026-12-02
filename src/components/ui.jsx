@@ -5,7 +5,7 @@ import { PROJECT_STATUS } from '../lib/hierarchy.js';
 import { PHONE_PATTERN, PHONE_PLACEHOLDER, formatPhone } from '../lib/phone.js';
 import { anchorPoint, popoverPosition } from '../lib/popover.js';
 
-export const TASK_STATUS = { todo: 'To do', doing: 'Doing', done: 'Done' };
+export const TASK_STATUS = { todo: 'To do', doing: 'In Progress', done: 'Done' };
 
 export const firstName = (name = '') => name.trim().split(/\s+/)[0];
 

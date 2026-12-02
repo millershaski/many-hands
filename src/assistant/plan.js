@@ -4,7 +4,7 @@
 // tools.js runs the confirmed actions.
 import { canChangeStatus } from '../lib/hierarchy.js';
 
-export const TASK_STATUS = { todo: 'To do', doing: 'Doing', done: 'Done' };
+export const TASK_STATUS = { todo: 'To do', doing: 'In Progress', done: 'Done' };
 export const READ_TOOLS = new Set(['find_tasks']);
 export const WRITE_TOOLS = new Set(['take_task', 'set_my_task_status', 'add_comment']);
 const COMMENT_MAX = 2000;
@@ -85,7 +85,7 @@ export function planAction(name, rawArgs, ctx) {
 
   if (name === 'set_my_task_status') {
     const next = args.status;
-    if (!TASK_STATUS[next]) return refuse('That isn\'t a status I know. Tasks can be To do, Doing or Done.');
+    if (!TASK_STATUS[next]) return refuse('That isn\'t a status I know. Tasks can be To do, In Progress or Done.');
     if (!task.assigneeId) {
       return refuse(
         `Nobody holds “${task.title}” yet. A task needs someone before its status can change.`,

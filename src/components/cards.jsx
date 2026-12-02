@@ -105,7 +105,7 @@ export function AssignPicker({ task, at, onClose }) {
   );
 }
 
-// The status window: To do, Doing or Done. Picking one sets it and closes. It opens at the point at.
+// The status window: To do, In Progress or Done. Picking one sets it and closes. It opens at the point at.
 function StatusPicker({ task, at, onClose }) {
   const { busy, error, run } = useAction();
   const pick = (status) => run(async () => {
@@ -247,17 +247,17 @@ export function TaskRow({ task }) {
             <button
               type="button"
               className="task-holder task-holder-btn"
-              aria-label={`Held by ${holder}. Change who this is assigned to`}
-              title={`Held by ${holder}. Change who this is assigned to`}
+              aria-label={`Assigned to ${holder}. Change who this is assigned to`}
+              title={`Assigned to ${holder}`}
               disabled={busy}
               onClick={(e) => setAssignAt(clickPoint(e))}
             >
               <Avatar id={task.assigneeId} name={nameOf(task.assigneeId)} size={30} />
             </button>
           ) : (
-            <span className="task-holder" title={`Held by ${holder}`}>
+            <span className="task-holder" title={`Assigned to ${holder}`}>
               <Avatar id={task.assigneeId} name={nameOf(task.assigneeId)} size={30} />
-              <span className="sr-only">Held by {holder}</span>
+              <span className="sr-only">Assigned to {holder}</span>
             </span>
           )
         ) : (

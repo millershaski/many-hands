@@ -16,7 +16,7 @@ test('All shows every task with subtasks indented', () => {
   assert.deepEqual(shown(filterTaskRows(rows)), [['a', 0], ['a1', 1], ['a1x', 2], ['b', 0]]);
   assert.deepEqual(shown(filterTaskRows(rows, 'all')), [['a', 0], ['a1', 1], ['a1x', 2], ['b', 0]]);
 });
-test('To do shows everything not finished, To do and Doing alike, without indents', () => {
+test('To do shows everything not finished, To do and In Progress alike, without indents', () => {
   assert.deepEqual(shown(filterTaskRows(rows, 'open')), [['a', 0], ['a1x', 0]]);
 });
 test('Done shows only finished tasks, without indents', () => {
@@ -52,10 +52,10 @@ test('ticking marks a task done, and unticking puts it back to To do', () => {
   assert.equal(statusWhenChecked(true), 'done');
   assert.equal(statusWhenChecked(false), 'todo');
 });
-test('the status window offers To do, Doing and Done, in that order, marking the current one', () => {
+test('the status window offers To do, In Progress and Done, in that order, marking the current one', () => {
   assert.deepEqual(statusChoices({ status: 'doing' }, TASK_STATUS), [
     { status: 'todo', label: 'To do', current: false },
-    { status: 'doing', label: 'Doing', current: true },
+    { status: 'doing', label: 'In Progress', current: true },
     { status: 'done', label: 'Done', current: false },
   ]);
 });

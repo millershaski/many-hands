@@ -7,7 +7,7 @@ test('completionStats counts unfinished, finished and total tasks', async () => 
   const list = [{ status: 'todo' }, { status: 'doing' }, { status: 'done' }, { status: 'done' }];
   assert.deepEqual(completionStats(list), { unfinished: 2, finished: 2, total: 4, percent: 50 });
 });
-test('Doing counts as unfinished; only Done counts as finished', async () => {
+test('In Progress counts as unfinished; only Done counts as finished', async () => {
   const { completionStats } = await import('../src/lib/health.js');
   assert.deepEqual(completionStats([{ status: 'doing' }]), { unfinished: 1, finished: 0, total: 1, percent: 0 });
 });

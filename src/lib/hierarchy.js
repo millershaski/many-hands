@@ -149,7 +149,7 @@ export function canEditTask(task, ctx) {
   return isTaskOverseer(task, ctx);
 }
 
-// Changing status (To do, Doing, Done): whoever holds it, and its owners.
+// Changing status (To do, In Progress, Done): whoever holds it, and its owners.
 export function canChangeStatus(task, ctx) {
   return task.assigneeId === ctx.uid || isTaskOverseer(task, ctx);
 }

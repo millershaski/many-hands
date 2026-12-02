@@ -126,7 +126,7 @@ function Panel({ projectId, taskId }) {
 
   if (!task) {
     return (
-      <Modal title="Task" variant="panel" closeLabel="‹ Back" onClose={close}>
+      <Modal title="Task" variant="panel" closeLabel="Close" onClose={close}>
         <div className="panel-body gone">
           <h1>This task is gone.</h1>
           <p className="muted">It, or a task it was part of, may have been deleted.</p>
@@ -157,7 +157,7 @@ function Panel({ projectId, taskId }) {
       title={task.title}
       hideTitle
       variant="panel"
-      closeLabel="‹ Back"
+      closeLabel="Close"
       onClose={close}
       action={!confirming && (canEdit || canDelete) && (
         <>

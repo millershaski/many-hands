@@ -45,7 +45,7 @@ test('find_tasks lists tasks and subtasks with their project, and the task a sub
   const { count, tasks: rows } = findTasks({}, ctx);
   assert.equal(count, 5);
   assert.deepEqual(rows.find((r) => r.task_id === 'sub'), { task_id: 'sub', title: 'Call the church', project: 'Food drive', subtask_of: 'Book the hall', status: 'To do', held_by: 'Bob Ray' });
-  assert.deepEqual(rows.find((r) => r.task_id === 'mine'), { task_id: 'mine', title: 'Make flyers', project: 'Food drive', status: 'Doing', held_by: 'you' });
+  assert.deepEqual(rows.find((r) => r.task_id === 'mine'), { task_id: 'mine', title: 'Make flyers', project: 'Food drive', status: 'In Progress', held_by: 'you' });
 });
 test('find_tasks scopes: needs someone, and mine', () => {
   assert.deepEqual(findTasks({ scope: 'needs_someone' }, ctx).tasks.map((r) => r.task_id), ['open']);
@@ -96,7 +96,7 @@ test('an unclaimed task needs someone before its status changes', () => {
 });
 test('unknown statuses, same statuses, missing tasks and unknown tools are refused', () => {
   assert.equal(planAction('set_my_task_status', args({ task_id: 'mine', status: 'blocked' }), ctx).status, 'refused');
-  assert.match(planAction('set_my_task_status', args({ task_id: 'mine', status: 'doing' }), ctx).reason, /already Doing/);
+  assert.match(planAction('set_my_task_status', args({ task_id: 'mine', status: 'doing' }), ctx).reason, /already In Progress/);
   assert.match(planAction('take_task', args({ task_id: 'gone' }), ctx).reason, /can't find that task/);
   assert.equal(planAction('delete_project', args({ task_id: 'open' }), ctx).status, 'refused');
   assert.equal(planAction('take_task', 'not json', ctx).status, 'refused');
