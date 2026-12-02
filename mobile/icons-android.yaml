@@ -1,0 +1,8 @@
+# The Android app icon. Run from mobile/ after tool/prepare.sh android:
+#   dart run flutter_launcher_icons -f icons-android.yaml
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: assets/icon.png
+  adaptive_icon_background: "#1F5E4E"
+  adaptive_icon_foreground: assets/icon-foreground.png
