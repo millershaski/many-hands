@@ -4,6 +4,7 @@ import { isConfigured } from './firebase.js';
 import { AuthProvider, useAuth } from './lib/auth.jsx';
 import { DataProvider } from './lib/data.jsx';
 import { ThemeProvider } from './lib/theme.jsx';
+import Dictation from './components/Dictation.jsx';
 import Layout from './components/Layout.jsx';
 import { Loading, Logo } from './components/ui.jsx';
 import AuthPage, { FinishProfile } from './pages/Auth.jsx';
@@ -107,6 +108,8 @@ export default function App() {
           <Gate />
         </AuthProvider>
       ) : <SetupNeeded />}
+      {/* Speech-to-text for every text field, signed in or not. */}
+      <Dictation />
     </ThemeProvider>
   );
 }

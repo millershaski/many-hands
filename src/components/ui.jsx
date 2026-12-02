@@ -40,6 +40,7 @@ export const Icons = {
   arrowLeft: (p) => (<svg width="22" height="22" strokeWidth="2" {...svgProps} {...p}><path d="M19 12H5M11 6l-6 6 6 6" /></svg>),
   more: (p) => (<svg width="22" height="22" strokeWidth="2.6" {...svgProps} {...p}><path d="M12 5.5v.01M12 12v.01M12 18.5v.01" /></svg>),
   box: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><path d="M21 8l-9-5-9 5v8l9 5 9-5z" /><path d="M3 8l9 5 9-5M12 13v8" /></svg>),
+  mic: (p) => (<svg width="18" height="18" strokeWidth="2" {...svgProps} {...p}><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" /></svg>),
   check: (p) => (<svg width="18" height="18" strokeWidth="2.4" {...svgProps} {...p}><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>),
   checkCircle: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><circle cx="12" cy="12" r="9" /><path d="M8 12.5l2.5 2.5L16 9.5" /></svg>),
   archive: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><rect x="3" y="4" width="18" height="5" rx="1.5" /><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4" /></svg>),

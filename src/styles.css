@@ -383,6 +383,13 @@ textarea.field { padding: var(--space-3) var(--space-4); line-height: 1.4; resiz
 .modal-popover .assign-list { padding: 0 var(--space-3); }
 .modal-popover .assign-row { min-height: 44px; gap: var(--space-3); }
 .modal-popover .assign-name { font-size: 15px; }
+
+/* Dictation (components/Dictation.jsx): a microphone inside the right edge of the text field that
+   has the cursor. The field makes room for it. Red while listening. */
+.field[data-dictating] { padding-right: 44px; }
+.dictate-btn { position: fixed; z-index: 40; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink-2); cursor: pointer; }
+.dictate-btn:hover { background: var(--fill); color: var(--ink); }
+.dictate-btn.is-listening, .dictate-btn.is-listening:hover { background: var(--danger); color: var(--on-danger); }
 /* The assign window's search stays in view while the list scrolls. */
 .assign-search { position: sticky; top: 0; z-index: 1; padding-top: var(--space-1); background: var(--surface-raised); }
 .modal-popover .assign-search .field { min-height: 40px; font-size: 15px; }
@@ -537,6 +544,10 @@ span.assignee-chip:hover { background: var(--card-tint); }
   /* The big statement turns from gray to full contrast, word by word. */
   .motion-ok .words .word { opacity: 0.35; transition: opacity var(--dur-pop) var(--ease-reveal); transition-delay: calc(var(--i, 0) * 70ms); }
   .motion-ok .words.is-in .word { opacity: 1; }
+
+  /* The dictation microphone pulses while it listens. */
+  .dictate-btn.is-listening { animation: dictate-pulse 1.2s ease-in-out infinite; }
+  @keyframes dictate-pulse { 50% { box-shadow: 0 0 0 6px var(--risk-bg); } }
 
   /* Hover: cards lift with a soft shadow; buttons grow a little and brighten. */
   @media (hover: hover) {
