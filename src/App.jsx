@@ -4,6 +4,7 @@ import { isConfigured } from './firebase.js';
 import { AuthProvider, useAuth } from './lib/auth.jsx';
 import { DataProvider } from './lib/data.jsx';
 import { ThemeProvider } from './lib/theme.jsx';
+import Dictation from './components/Dictation.jsx';
 import Layout from './components/Layout.jsx';
 import { Loading, Logo } from './components/ui.jsx';
 import AuthPage, { FinishProfile } from './pages/Auth.jsx';
@@ -13,6 +14,7 @@ import ProjectForm from './pages/ProjectForm.jsx';
 import TaskPanel from './pages/TaskPanel.jsx';
 import TaskForm from './pages/TaskForm.jsx';
 import CalendarPage from './pages/Calendar.jsx';
+import SearchPage from './pages/Search.jsx';
 import Members from './pages/Members.jsx';
 import MemberProfile from './pages/MemberProfile.jsx';
 import Messages from './pages/Messages.jsx';
@@ -51,6 +53,7 @@ function Gate() {
               </Route>
             </Route>
             <Route path="calendar" element={<CalendarPage />} />
+            <Route path="search" element={<SearchPage />} />
             <Route path="members" element={<Members />} />
             <Route path="members/:memberId" element={<MemberProfile />} />
             <Route path="messages" element={<Messages />} />
@@ -107,6 +110,8 @@ export default function App() {
           <Gate />
         </AuthProvider>
       ) : <SetupNeeded />}
+      {/* Speech-to-text for every text field, signed in or not. */}
+      <Dictation />
     </ThemeProvider>
   );
 }

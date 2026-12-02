@@ -6,13 +6,19 @@
 // Where the app starts, after logging in or from the logo: your account page, for now.
 export const START_PATH = '/me';
 
+// Search (AI search, pages/Search.jsx) sits under Calendar in the side pane. The phone bar has no
+// room for both, so there Search takes Calendar's place: Calendar is wideOnly.
 const LINKS = [
   { to: START_PATH, label: 'Home' },
   { to: '/projects', label: 'Projects' },
-  { to: '/calendar', label: 'Calendar' },
+  { to: '/calendar', label: 'Calendar', wideOnly: true },
+  { to: '/search', label: 'Search' },
 ];
 const ADMIN_LINK = { to: '/admin', label: 'Admin' };
 
 export function navLinks(isAdmin) {
   return isAdmin ? [...LINKS, ADMIN_LINK] : LINKS;
 }
+
+// The links in the bar along the bottom on phones.
+export const phoneLinks = (links) => links.filter((link) => !link.wideOnly);

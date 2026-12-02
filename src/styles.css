@@ -155,6 +155,8 @@ button:disabled { cursor: default; opacity: 0.6; }
 .nav-link:hover { color: var(--ink); }
 .nav-link.active { background: var(--accent-soft); color: var(--link); font-weight: 600; }
 .nav-link.active svg { stroke-width: 2.1; }
+/* Links only the side pane has room for (see nav.js). */
+.nav-link.wide-only { display: none; }
 .content { min-width: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom)); }
 .loading { padding: var(--space-24) var(--space-6); text-align: center; color: var(--ink-2); }
 
@@ -383,6 +385,13 @@ textarea.field { padding: var(--space-3) var(--space-4); line-height: 1.4; resiz
 .modal-popover .assign-list { padding: 0 var(--space-3); }
 .modal-popover .assign-row { min-height: 44px; gap: var(--space-3); }
 .modal-popover .assign-name { font-size: 15px; }
+
+/* Dictation (components/Dictation.jsx): a microphone inside the right edge of the text field that
+   has the cursor. The field makes room for it. Red while listening. */
+.field[data-dictating] { padding-right: 44px; }
+.dictate-btn { position: fixed; z-index: 40; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink-2); cursor: pointer; }
+.dictate-btn:hover { background: var(--fill); color: var(--ink); }
+.dictate-btn.is-listening, .dictate-btn.is-listening:hover { background: var(--danger); color: var(--on-danger); }
 /* The assign window's search stays in view while the list scrolls. */
 .assign-search { position: sticky; top: 0; z-index: 1; padding-top: var(--space-1); background: var(--surface-raised); }
 .modal-popover .assign-search .field { min-height: 40px; font-size: 15px; }
@@ -538,6 +547,10 @@ span.assignee-chip:hover { background: var(--card-tint); }
   .motion-ok .words .word { opacity: 0.35; transition: opacity var(--dur-pop) var(--ease-reveal); transition-delay: calc(var(--i, 0) * 70ms); }
   .motion-ok .words.is-in .word { opacity: 1; }
 
+  /* The dictation microphone pulses while it listens. */
+  .dictate-btn.is-listening { animation: dictate-pulse 1.2s ease-in-out infinite; }
+  @keyframes dictate-pulse { 50% { box-shadow: 0 0 0 6px var(--risk-bg); } }
+
   /* Hover: cards lift with a soft shadow; buttons grow a little and brighten. */
   @media (hover: hover) {
     a.card:hover { transform: translateY(-4px) scale(1.01); }
@@ -588,6 +601,9 @@ span.assignee-chip:hover { background: var(--card-tint); }
 .search-field svg { position: absolute; top: 50%; left: var(--space-4); transform: translateY(-50%); color: var(--ink-2); pointer-events: none; }
 .search-field .field { padding-left: 46px; }
 .pill.add-btn { width: 54px; height: 54px; flex-shrink: 0; border-radius: var(--radius-md); }
+/* The search page (pages/Search.jsx): the box and its button, and the filters it searched for. */
+.search-form { display: flex; align-items: center; gap: var(--space-3); width: 100%; max-width: 640px; margin: var(--space-4) auto 0; text-align: left; }
+.search-filters { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .list-title { display: flex; align-items: center; gap: var(--space-3); }
 .list-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); }
 
@@ -718,6 +734,7 @@ span.assignee-chip:hover { background: var(--card-tint); }
   .brand { display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap); padding: 0 var(--space-2); border-radius: var(--radius-sm); color: var(--ink); font-size: 16px; font-weight: 600; text-decoration: none; }
   .brand:hover { color: var(--ink); }
   .nav-links { display: flex; flex-direction: column; gap: var(--space-1); }
+  .nav-link.wide-only { display: flex; }
   .nav-link { flex-direction: row; justify-content: flex-start; gap: var(--space-3); min-height: var(--tap); padding: 0 var(--space-3); border-radius: var(--radius-sm); font-size: 15px; color: var(--ink); }
   .nav-link:hover { background: var(--bg-alt); color: var(--ink); }
   .nav-link.active { background: var(--accent-soft); color: var(--link); }

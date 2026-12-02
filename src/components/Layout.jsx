@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/auth.jsx';
 import { useData, useOnline } from '../lib/data.jsx';
-import { START_PATH, navLinks } from '../lib/nav.js';
+import { START_PATH, navLinks, phoneLinks } from '../lib/nav.js';
 import { pageOf, projectPath } from '../lib/paths.js';
 import AssistantMount from '../assistant/index.jsx';
 import { Avatar, Icons, Loading, Logo } from './ui.jsx';
@@ -11,6 +11,7 @@ const ICONS = {
   '/me': Icons.home,
   '/projects': Icons.projects,
   '/calendar': Icons.calendar,
+  '/search': (p) => <Icons.search width="24" height="24" {...p} />,
   '/admin': Icons.admin,
 };
 
@@ -36,11 +37,11 @@ export default function Layout() {
           <Logo size={30} />
           Action!
         </NavLink>
-        <nav aria-label="Main" className="nav-links" style={{ gridTemplateColumns: `repeat(${links.length}, minmax(0, 1fr))` }}>
-          {links.map(({ to, label, end }) => {
+        <nav aria-label="Main" className="nav-links" style={{ gridTemplateColumns: `repeat(${phoneLinks(links).length}, minmax(0, 1fr))` }}>
+          {links.map(({ to, label, end, wideOnly }) => {
             const Icon = ICONS[to];
             return (
-              <NavLink key={to} to={to} end={end} className="nav-link">
+              <NavLink key={to} to={to} end={end} className={`nav-link${wideOnly ? ' wide-only' : ''}`}>
                 <Icon />
                 {label}
               </NavLink>
