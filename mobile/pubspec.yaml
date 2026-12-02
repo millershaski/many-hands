@@ -21,11 +21,5 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
-# The app icon: the website's exclamation mark (run `dart run flutter_launcher_icons`).
-flutter_launcher_icons:
-  android: true
-  ios: true
-  image_path: assets/icon.png
-  remove_alpha_ios: true
-  adaptive_icon_background: "#1F5E4E"
-  adaptive_icon_foreground: assets/icon-foreground.png
+# The app icon (the website's exclamation mark) is set per platform, by icons-android.yaml and
+# icons-ios.yaml: each build only makes its own platform's project folder.
