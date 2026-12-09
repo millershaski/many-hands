@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../lib/auth.jsx';
 import { useData } from '../lib/data.jsx';
@@ -172,40 +172,38 @@ export function CompleteButton({ completed, action, editable, busy, blocker, wha
 // A task's or project's due date, with a calendar icon. Whoever may change it can
 // click it to pick a new date (the picker's Clear button removes it); everyone else just sees the
 // date, if there is one.
+//
+// The browser's own date field sits on top of the badge, invisible, so a tap lands right on it.
+// Phones (and the app) only open their date picker for a tap on a date field: they ignore, or
+// don't support, a request from code to open it. Browsers that don't open it on a click (Chrome
+// on a computer) are asked to as well.
 export function DueButton({ item, overdue, editable, busy, iconSize = 14, onChange }) {
-  const input = useRef(null);
   const text = item.dueDate ? `${overdue ? 'Overdue · ' : ''}${formatDue(item.dueDate)}` : '';
   const tone = overdue ? 'tone-risk' : 'tone-todo';
-  if (!editable) {
-    return text ? <span className={`badge badge-icon ${tone}`} title="Due date"><Icons.calendar width={iconSize} height={iconSize} />{text}</span> : null;
-  }
-  const open = () => {
+  const badge = (
+    <span className={`badge badge-icon ${tone}${editable ? ' task-due-btn' : ''}`} title={editable ? undefined : 'Due date'}>
+      <Icons.calendar width={iconSize} height={iconSize} />
+      {text}
+    </span>
+  );
+  if (!editable) return text ? badge : null;
+  const open = (e) => {
     try {
-      input.current.showPicker();
+      e.currentTarget.showPicker();
     } catch {
-      input.current.focus();
+      // Already open, or the browser opens it by itself.
     }
   };
   return (
-    <span className="task-due">
-      <button
-        type="button"
-        className={`badge badge-icon task-due-btn ${tone}`}
-        aria-label={text ? `Due ${formatDue(item.dueDate)}. Change due date` : 'Set due date'}
-        title={text ? 'Change due date' : 'Set due date'}
-        disabled={busy}
-        onClick={open}
-      >
-        <Icons.calendar width={iconSize} height={iconSize} />
-        {text}
-      </button>
+    <span className="task-due" title={text ? 'Change due date' : 'Set due date'}>
+      {badge}
       <input
-        ref={input}
         type="date"
         className="task-due-input"
-        tabIndex={-1}
-        aria-hidden="true"
+        aria-label={text ? `Due ${formatDue(item.dueDate)}. Change due date` : 'Set due date'}
+        disabled={busy}
         value={item.dueDate || ''}
+        onClick={open}
         onChange={(e) => onChange(e.target.value || null)}
       />
     </span>
