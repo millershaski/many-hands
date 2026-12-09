@@ -709,11 +709,15 @@ span.assignee-chip:hover { background: var(--card-tint); }
 .status-btn { min-height: 32px; border: 0; cursor: pointer; font-family: inherit; }
 .status-btn:hover { box-shadow: inset 0 0 0 1px var(--separator-strong); }
 .status-current { flex-shrink: 0; margin-left: auto; color: var(--accent); }
-/* The date picker opens from the badge; its input stays out of sight underneath. */
+/* The due date badge, with the date field itself over it, invisible, so a tap opens the picker
+   (see DueButton). 16px text in the field stops iPhones zooming in when it's tapped. */
 .task-due { display: inline-flex; }
-.task-due-btn { min-height: 32px; border: 0; cursor: pointer; font-family: inherit; }
-.task-due-btn:hover { box-shadow: inset 0 0 0 1px var(--separator-strong); }
-.task-due-input { position: absolute; inset: auto 0 0 0; width: 100%; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+.task-due-btn { min-height: 32px; }
+.task-due:hover .task-due-btn { box-shadow: inset 0 0 0 1px var(--separator-strong); }
+.task-due:focus-within .task-due-btn { box-shadow: 0 0 0 3px var(--accent-ring); }
+.task-due-input { position: absolute; inset: 0; width: 100%; height: 100%; min-width: 0; margin: 0; padding: 0; border: 0; opacity: 0; font-size: 16px; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.task-due-input:disabled { cursor: default; }
+.task-due-input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: auto; height: auto; margin: 0; padding: 0; cursor: pointer; }
 .task-holder-btn { display: inline-flex; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
 .task-holder-btn:hover .avatar, .task-holder-btn:focus-visible .avatar { box-shadow: 0 0 0 2px var(--link); }
 .icon-btn.task-take { width: 36px; height: 36px; background: transparent; color: var(--ink-2); }
